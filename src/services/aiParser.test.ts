@@ -333,6 +333,25 @@ describe('parseTasksFromText', () => {
     expect(byTitle.Pay.dueDate).toBe('2026-03-01');
   });
 
+  it('caps AI-returned tasks at 50 items', async () => {
+    settings.mockReturnValue({
+      provider: 'gemini',
+      apiKey: 'key',
+      model: 'gemini-test',
+      storageMode: 'session',
+    });
+    const many = Array.from({ length: 65 }, (_, i) => ({ title: `Task ${i}` }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        okResponse({ candidates: [{ content: { parts: [{ text: JSON.stringify(many) }] } }] })
+      )
+    );
+
+    const result = await parseTasksFromText('tasks');
+    expect(result.tasks).toHaveLength(50);
+  });
+
   it('falls back with a warning when AI output is not valid JSON', async () => {    settings.mockReturnValue({
       provider: 'gemini',
       apiKey: 'key',

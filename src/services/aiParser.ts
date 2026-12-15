@@ -38,6 +38,7 @@ function buildJsonSchema(categories: Category[]) {
     properties: {
       tasks: {
         type: 'array',
+        maxItems: 50,
         items: {
           type: 'object',
           additionalProperties: false,
@@ -63,6 +64,7 @@ function buildGeminiSchema(categories: Category[]) {
     properties: {
       tasks: {
         type: 'ARRAY',
+        maxItems: 50,
         items: {
           type: 'OBJECT',
           properties: {
@@ -408,6 +410,7 @@ function sanitizeParsedTasks(items: unknown[], validCategories: Category[] = CAT
   const validPriorities: Priority[] = ['high', 'medium', 'low'];
 
   const tasks: ParsedTask[] = items
+    .slice(0, 50)
     .filter(item => typeof item === 'object' && item !== null)
     .map(item => {
       const obj = item as Record<string, unknown>;
