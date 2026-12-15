@@ -183,4 +183,19 @@ describe('useTodos', () => {
       vi.useRealTimers();
     }
   });
+
+  it('keeps state and undo accurate when deleting twice in the same act()', () => {
+    seed([todo('a'), todo('b'), todo('c')]);
+    const { result } = renderHook(() => useTodos());
+
+    act(() => {
+      result.current.deleteTodo('a');
+      result.current.deleteTodo('b');
+    });
+
+    expect(result.current.todos.map(t => t.id)).toEqual(['c']);
+
+    act(() => result.current.undo());
+    expect(result.current.todos.map(t => t.id)).toEqual(['b', 'c']);
+  });
 });

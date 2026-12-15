@@ -156,7 +156,12 @@ export function useTodos() {
       notes: input.notes || undefined,
       createdAt: Date.now(),
     };
-    setTodos(prev => [todo, ...prev]);
+    const commit = (next: Todo[]) => {
+      todosRef.current = next;
+      setTodos(next);
+    };
+    const next = [todo, ...todosRef.current];
+    commit(next);
   }, []);
 
   const addBatch = useCallback(
@@ -176,7 +181,11 @@ export function useTodos() {
           notes: t.notes || undefined,
           createdAt: now - i,
         }));
-      if (created.length) setTodos(prev => [...created, ...prev]);
+      if (created.length) {
+        const next = [...created, ...todosRef.current];
+        todosRef.current = next;
+        setTodos(next);
+      }
     },
     []
   );
@@ -207,28 +216,34 @@ export function useTodos() {
         const updated = list.map(t =>
           t.id === id ? { ...t, completed: true, completedAt: now, updatedAt: now } : t
         );
-        setTodos([nextTodo, ...updated]);
+        const next = [nextTodo, ...updated];
+        todosRef.current = next;
+        setTodos(next);
         return;
       }
 
-      setTodos(prev =>
-        prev.map(t =>
-          t.id === id
-            ? {
-                ...t,
-                completed: !t.completed,
-                completedAt: t.completed ? undefined : now,
-                updatedAt: now,
-              }
-            : t
-        )
+      const next = list.map(t =>
+        t.id === id
+          ? {
+              ...t,
+              completed: !t.completed,
+              completedAt: t.completed ? undefined : now,
+              updatedAt: now,
+            }
+          : t
       );
+      todosRef.current = next;
+      setTodos(next);
     },
     [recordUndo]
   );
 
   const updateTodo = useCallback((id: string, patch: Partial<Todo>) => {
-    setTodos(prev => prev.map(t => (t.id === id ? { ...t, ...patch, updatedAt: Date.now() } : t)));
+    const next = todosRef.current.map(t =>
+      t.id === id ? { ...t, ...patch, updatedAt: Date.now() } : t
+    );
+    todosRef.current = next;
+    setTodos(next);
   }, []);
 
   const deleteTodo = useCallback(
@@ -237,7 +252,9 @@ export function useTodos() {
       const index = list.findIndex(t => t.id === id);
       if (index === -1) return;
       recordUndo({ label: 'Task deleted', mode: 'insert', snapshot: list, items: [{ todo: list[index], index }] });
-      setTodos(list.filter(t => t.id !== id));
+      const next = list.filter(t => t.id !== id);
+      todosRef.current = next;
+      setTodos(next);
     },
     [recordUndo]
   );
@@ -247,12 +264,15 @@ export function useTodos() {
     const items = list.flatMap((todo, index) => (todo.completed ? [{ todo, index }] : []));
     if (!items.length) return;
     recordUndo({ label: 'Completed tasks cleared', mode: 'insert', snapshot: list, items });
-    setTodos(list.filter(t => !t.completed));
+    const next = list.filter(t => !t.completed);
+    todosRef.current = next;
+    setTodos(next);
   }, [recordUndo]);
 
   const replaceTodos = useCallback(
     (next: Todo[], label: string) => {
       recordUndo({ label, mode: 'replace', snapshot: todosRef.current });
+      todosRef.current = next;
       setTodos(next);
     },
     [recordUndo]
@@ -260,10 +280,10 @@ export function useTodos() {
 
   const reorderTodos = useCallback((nextVisible: Todo[]) => {
     const ids = new Set(nextVisible.map(t => t.id));
-    setTodos(prev => {
-      let i = 0;
-      return prev.map(t => (ids.has(t.id) ? nextVisible[i++] : t));
-    });
+    let i = 0;
+    const next = todosRef.current.map(t => (ids.has(t.id) ? nextVisible[i++] : t));
+    todosRef.current = next;
+    setTodos(next);
   }, []);
 
   return {
