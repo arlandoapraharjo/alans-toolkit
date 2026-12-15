@@ -12,14 +12,15 @@ const STORAGE_KEY = 'oc_todo_ai_settings_v2';
 const LEGACY_STORAGE_KEY = 'focusflow_ai_settings_v1';
 const CIPHER_SALT = 0x5a; // Obfuscation XOR mask to prevent plaintext API key exposure
 
-// Obfuscate sensitive credentials in client-side storage
-function obfuscate(text: string): string {
+// Obfuscate sensitive credentials in client-side storage (fail closed on error).
+export function obfuscate(text: string): string {
   if (!text) return '';
   try {
-    const chars = Array.from(text).map(c => String.fromCharCode(c.charCodeAt(0) ^ CIPHER_SALT));
-    return btoa(chars.join(''));
+    const bytes = new TextEncoder().encode(text);
+    const xored = Array.from(bytes, b => String.fromCharCode(b ^ CIPHER_SALT)).join('');
+    return btoa(xored);
   } catch {
-    return text;
+    return '';
   }
 }
 
@@ -27,10 +28,10 @@ function deobfuscate(encoded: string): string {
   if (!encoded) return '';
   try {
     const decoded = atob(encoded);
-    return Array.from(decoded).map(c => String.fromCharCode(c.charCodeAt(0) ^ CIPHER_SALT)).join('');
+    const bytes = Uint8Array.from(decoded, c => c.charCodeAt(0) ^ CIPHER_SALT);
+    return new TextDecoder().decode(bytes);
   } catch {
-    // If not base64 encoded, return as-is (graceful fallback)
-    return encoded;
+    return '';
   }
 }
 

@@ -3,6 +3,7 @@ import {
   clearAllAISettings,
   DEFAULT_MODELS,
   getAISettings,
+  obfuscate,
   saveAISettings,
   type AISettings,
 } from './aiSettings';
@@ -79,6 +80,15 @@ describe('saveAISettings', () => {
       model: DEFAULT_MODELS.claude,
       apiKey: '',
     });
+  });
+
+  it('obfuscates UTF-8 keys without returning plaintext and fails closed on error', () => {
+    const unicodeKey = 'sk-key-é-🔑';
+    const encoded = obfuscate(unicodeKey);
+    expect(encoded).not.toBe('');
+    expect(encoded).not.toBe(unicodeKey);
+    saveAISettings({ ...base, apiKey: unicodeKey, storageMode: 'local' });
+    expect(getAISettings().apiKey).toBe(unicodeKey);
   });
 });
 

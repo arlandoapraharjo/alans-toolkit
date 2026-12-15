@@ -435,6 +435,12 @@ export function SettingsDialog({
               </div>
             </div>
 
+            {ai.storageMode === 'local' && (
+              <p className="text-xs text-warning">
+                Stored on this device. Any script on this origin can read it.
+              </p>
+            )}
+
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
               <button
                 type="button"
