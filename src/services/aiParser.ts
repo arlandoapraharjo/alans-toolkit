@@ -571,7 +571,7 @@ export function parseWithLocalHeuristics(text: string): ParsedTask[] {
     if (title) {
       tasks.push({
         title,
-        estimatedTime: estimatedTime || '15m',
+        estimatedTime,
         priority,
         category,
         dueDate,

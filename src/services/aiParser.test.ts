@@ -89,12 +89,15 @@ describe('parseWithLocalHeuristics', () => {
     expect(parseWithLocalHeuristics('• Water plants\n• Fold laundry')).toHaveLength(2);
   });
 
-  it('extracts estimates, priority, and category', () => {
+  it('extracts estimates, priority, and category without inventing an estimate', () => {
     const [task] = parseWithLocalHeuristics('Urgent fix the API bug 1h');
     expect(task.estimatedTime).toBe('1h');
     expect(task.priority).toBe('high');
     expect(task.category).toBe('Urgent');
     expect(task.title).not.toContain('1h');
+
+    const [noEst] = parseWithLocalHeuristics('Buy milk');
+    expect(noEst.estimatedTime).toBeUndefined();
   });
 
   it('ignores fragments of three characters or fewer', () => {
