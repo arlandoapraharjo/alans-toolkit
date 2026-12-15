@@ -113,10 +113,10 @@ export default function App() {
     () => countViews(todos, categoryNames, today),
     [todos, categoryNames, today]
   );
-  const [hadToday, setHadToday] = useState(() => counts.today > 0);
-  if (counts.today > 0 && !hadToday) setHadToday(true);
-  if (view !== 'today' && counts.today === 0 && hadToday) setHadToday(false);
-  const todayCleared = view === 'today' && counts.today === 0 && hadToday;
+  const todayCleared =
+    view === 'today' &&
+    counts.today === 0 &&
+    todos.some(t => t.completed && !!t.dueDate && t.dueDate <= today);
   const visibleIds = useMemo(() => new Set(visible.map(t => t.id)), [visible]);
   const activeSelectedId = selectedId && visibleIds.has(selectedId) ? selectedId : null;
   const activeOpenId = openId && visibleIds.has(openId) ? openId : null;
