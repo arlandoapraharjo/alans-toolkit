@@ -36,10 +36,11 @@ describe('parseQuickAdd', () => {
     expect(res.tokens).toEqual([]);
   });
 
-  it('strips a removed token cleanly', () => {
-    expect(stripQuickAddToken('Buy milk tomorrow #personal', 'tomorrow')).toBe(
-      'Buy milk #personal'
-    );
+  it('strips a removed token by span without corrupting matching substrings', () => {
+    const input = 'fridge plan fri';
+    const res = parseQuickAdd(input);
+    expect(res.tokens).toHaveLength(1);
+    expect(stripQuickAddToken(input, res.tokens[0])).toBe('fridge plan');
   });
 
   it('matches custom collection names passed in', () => {

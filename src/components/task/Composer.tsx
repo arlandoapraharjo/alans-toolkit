@@ -212,7 +212,7 @@ export function Composer({
               <button
                 type="button"
                 onClick={() => {
-                  setTitle(prev => stripQuickAddToken(prev, tok.raw));
+                  setTitle(prev => stripQuickAddToken(prev, tok));
                   inputRef.current?.focus();
                 }}
                 aria-label={`Remove ${tok.label}`}
