@@ -146,12 +146,21 @@ export default function App() {
     window.setTimeout(() => composerRef.current?.focus(), 60);
   }, []);
 
-  const openTask = useCallback((todo: Todo) => {
-    setView(`category:${todo.category}`);
-    setQuery('');
-    setSelectedId(todo.id);
-    setOpenId(todo.id);
-  }, []);
+  const openTask = useCallback(
+    (todo: Todo) => {
+      if (todo.completed) {
+        setView('completed');
+      } else if (categoryNames.includes(todo.category)) {
+        setView(`category:${todo.category}`);
+      } else {
+        setView('all');
+      }
+      setQuery('');
+      setSelectedId(todo.id);
+      setOpenId(todo.id);
+    },
+    [categoryNames]
+  );
 
   const toggleTheme = useCallback(() => {
     changeThemeMode(theme === 'dark' ? 'light' : 'dark');
@@ -330,7 +339,7 @@ export default function App() {
           open
           onClose={() => setPaletteOpen(false)}
           todos={todos}
-          categories={categoryNames}
+          collections={collections}
           theme={theme}
           onNavigate={navigate}
           onOpenTask={openTask}

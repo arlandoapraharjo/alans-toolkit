@@ -66,4 +66,38 @@ describe('CommandPalette', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onOpenTask).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
   });
+
+  it('matches tasks by notes and renders custom collections', () => {
+    render(
+      <CommandPalette
+        open
+        onClose={vi.fn()}
+        todos={[
+          {
+            id: 't2',
+            title: 'Deploy build',
+            notes: 'quarterly audit',
+            completed: true,
+            priority: 'medium',
+            category: 'Roadmap',
+            createdAt: 1,
+          },
+        ]}
+        collections={[{ name: 'Roadmap', icon: 'star' }]}
+        theme="light"
+        onNavigate={vi.fn()}
+        onOpenTask={vi.fn()}
+        onNewTask={vi.fn()}
+        onToggleTheme={vi.fn()}
+        onOpenSettings={vi.fn()}
+        onExport={vi.fn()}
+        onClearCompleted={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('option', { name: 'Roadmap' })).toBeTruthy();
+    const input = screen.getByRole('combobox', { name: 'Search tasks or commands' });
+    fireEvent.change(input, { target: { value: 'quarterly' } });
+    expect(screen.getByRole('option', { name: /Deploy build/i })).toBeTruthy();
+  });
 });

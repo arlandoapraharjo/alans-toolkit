@@ -42,7 +42,7 @@ interface SidebarProps {
   onOpenSettings: () => void;
 }
 
-const COLLECTION_ICONS: Record<CollectionIcon, LucideIcon> = {
+export const COLLECTION_ICONS: Record<CollectionIcon, LucideIcon> = {
   folder: Folder,
   briefcase: Briefcase,
   user: User,

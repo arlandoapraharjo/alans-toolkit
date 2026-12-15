@@ -2,34 +2,31 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { motion } from 'motion/react';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Briefcase,
   CalendarDays,
   CheckCircle2,
   Download,
-  Flame,
   Folder,
   Inbox,
   ListTodo,
   MoonStar,
-  Palette,
   Plus,
   Search,
   Settings,
   Sun,
   SunMedium,
   Trash2,
-  User,
 } from 'lucide-react';
-import { CATEGORIES } from '../lib/tasks';
-import type { Category, Todo, View } from '../types/todo';
+import { DEFAULT_COLLECTIONS } from '../lib/tasks';
+import type { CollectionItem, Todo, View } from '../types/todo';
 import { cn } from '../lib/utils';
+import { COLLECTION_ICONS } from './shell/Sidebar';
 import { Dialog } from './ui/Dialog';
 
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
   todos: Todo[];
-  categories?: Category[];
+  collections?: CollectionItem[];
   theme: 'light' | 'dark';
   onNavigate: (view: View) => void;
   onOpenTask: (todo: Todo) => void;
@@ -49,14 +46,6 @@ interface Item {
   run: () => void;
 }
 
-const CATEGORY_ICONS: Record<Category, LucideIcon> = {
-  Work: Briefcase,
-  Personal: User,
-  Design: Palette,
-  Urgent: Flame,
-  General: Folder,
-};
-
 const SMART: { view: View; label: string; icon: LucideIcon }[] = [
   { view: 'inbox', label: 'Inbox', icon: Inbox },
   { view: 'today', label: 'Today', icon: Sun },
@@ -69,7 +58,7 @@ export function CommandPalette({
   open,
   onClose,
   todos,
-  categories = CATEGORIES,
+  collections = DEFAULT_COLLECTIONS,
   theme,
   onNavigate,
   onOpenTask,
@@ -101,12 +90,12 @@ export function CommandPalette({
       icon: item.icon,
       run: () => onNavigate(item.view),
     })),
-    ...categories.map(category => ({
-      id: `category:${category}`,
+    ...collections.map(col => ({
+      id: `category:${col.name}`,
       group: 'Go to',
-      label: category,
-      icon: CATEGORY_ICONS[category] ?? Folder,
-      run: () => onNavigate(`category:${category}`),
+      label: col.name,
+      icon: COLLECTION_ICONS[col.icon] ?? Folder,
+      run: () => onNavigate(`category:${col.name}`),
     })),
     { id: 'new', group: 'Actions', label: 'New task', icon: Plus, hint: 'n', run: onNewTask },
     {
@@ -139,7 +128,12 @@ export function CommandPalette({
     },
     ...(q
       ? todos
-          .filter(t => t.title.toLowerCase().includes(q))
+          .filter(
+            t =>
+              t.title.toLowerCase().includes(q) ||
+              (t.notes ?? '').toLowerCase().includes(q) ||
+              t.category.toLowerCase().includes(q)
+          )
           .slice(0, 6)
           .map(todo => ({
             id: `task:${todo.id}`,
