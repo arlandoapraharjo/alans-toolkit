@@ -47,9 +47,9 @@ Designed with client-side zero-trust security and defense-in-depth:
   - **Session Only (Default):** Stores keys in memory / `sessionStorage`, auto-purged on tab close.
   - **Remember on Device:** Stores keys XOR-obfuscated in local storage, which only prevents plain-text discovery during casual storage inspection. This is obfuscation, not encryption: anyone with access to the browser profile can recover the key.
   - **Instant Zeroing:** One-click panic button to immediately wipe all credentials across both storage tiers.
-- **Strict Content Security Policy (CSP):**
-  - `connect-src` restricted to `self` and official AI provider endpoints (`generativelanguage.googleapis.com`, `api.openai.com`, `api.anthropic.com`).
-  - Strict defense headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `rel="noopener noreferrer"`).
+- **Strict Content Security Policy (CSP) & Host Headers:**
+  - `connect-src` restricted to `self` and official AI provider endpoints (`generativelanguage.googleapis.com`, `api.openai.com`, `api.anthropic.com`), with `script-src` locked to `'self'` plus the SHA-256 hash of the pre-paint theme script.
+  - `Referrer-Policy` (`strict-origin-when-cross-origin`) and `rel="noopener noreferrer"` on external links; HTTP-only headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Permissions-Policy`) are provided in `public/_headers` for static hosts (Netlify/Cloudflare Pages) rather than ineffective `<meta>` tags.
 
 ---
 
@@ -57,7 +57,7 @@ Designed with client-side zero-trust security and defense-in-depth:
 
 ```text
 ├── index.html                  # Strict CSP, pre-paint theme script & security meta tags
-├── docs/                       # PRD, design system, refactor plan
+├── docs/                       # PRD, design system, roadmap, action plan, security
 ├── src/
 │   ├── components/
 │   │   ├── shell/                   # Sidebar, TopBar, PageHeader
