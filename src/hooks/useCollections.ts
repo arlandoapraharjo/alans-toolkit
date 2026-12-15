@@ -15,12 +15,11 @@ const VALID_ICONS: CollectionIcon[] = [
   'star',
 ];
 
-function loadCollections(): CollectionItem[] {
+function parseCollections(raw: string | null): CollectionItem[] | null {
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(COLLECTIONS_KEY);
-    if (!raw) return DEFAULT_COLLECTIONS;
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return DEFAULT_COLLECTIONS;
+    if (!Array.isArray(parsed)) return null;
     const list = parsed
       .map(item => {
         if (!item || typeof item !== 'object') return null;
@@ -32,11 +31,19 @@ function loadCollections(): CollectionItem[] {
       })
       .filter((c): c is CollectionItem => c !== null);
 
-    if (!list.length) return DEFAULT_COLLECTIONS;
+    if (!list.length) return null;
     if (!list.some(c => c.name.toLowerCase() === 'general')) {
       list.push({ name: 'General', icon: 'folder' });
     }
     return list;
+  } catch {
+    return null;
+  }
+}
+
+function loadCollections(): CollectionItem[] {
+  try {
+    return parseCollections(localStorage.getItem(COLLECTIONS_KEY)) ?? DEFAULT_COLLECTIONS;
   } catch {
     return DEFAULT_COLLECTIONS;
   }
@@ -44,6 +51,7 @@ function loadCollections(): CollectionItem[] {
 
 export function useCollections() {
   const [collections, setCollections] = useState<CollectionItem[]>(loadCollections);
+  const [storageError, setStorageError] = useState<string | null>(null);
   const collectionsRef = useRef(collections);
 
   useEffect(() => {
@@ -53,10 +61,22 @@ export function useCollections() {
   useEffect(() => {
     try {
       localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(collections));
+      setStorageError(null);
     } catch {
-      /* ignore storage quota/private mode errors */
+      setStorageError('Could not save collections to this browser.');
     }
   }, [collections]);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== COLLECTIONS_KEY || event.newValue === null) return;
+      const next = parseCollections(event.newValue);
+      if (!next) return;
+      setCollections(prev => (JSON.stringify(prev) === event.newValue ? prev : next));
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   const addCollection = useCallback((rawName: string, icon: CollectionIcon = 'folder') => {
     const name = rawName.slice(0, 32).trim();
@@ -95,6 +115,7 @@ export function useCollections() {
 
   return {
     collections,
+    storageError,
     addCollection,
     renameCollection,
     deleteCollection,

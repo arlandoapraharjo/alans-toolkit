@@ -56,4 +56,19 @@ describe('useCollections', () => {
     expect(names).toContain('Beta');
     expect(names).not.toContain('Alpha');
   });
+
+  it('syncs collections across tabs via storage event', () => {
+    const { result } = renderHook(() => useCollections());
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'oc.collections.v1',
+          newValue: JSON.stringify([{ name: 'Synced', icon: 'star' }]),
+        })
+      );
+    });
+
+    expect(result.current.collections.map(c => c.name)).toEqual(['Synced', 'General']);
+  });
 });

@@ -61,7 +61,7 @@ function readInitialSort(): SortMode {
 export default function App() {
   const {
     todos,
-    storageError,
+    storageError: todoStorageError,
     addTodo,
     addBatch,
     toggleTodo,
@@ -77,8 +77,15 @@ export default function App() {
     undo,
     expireUndo,
   } = useTodos();
-  const { collections, addCollection, renameCollection, deleteCollection, setCollections } =
-    useCollections();
+  const {
+    collections,
+    storageError: collectionStorageError,
+    addCollection,
+    renameCollection,
+    deleteCollection,
+    setCollections,
+  } = useCollections();
+  const storageError = todoStorageError || collectionStorageError;
   const categoryNames = useMemo(() => collections.map(c => c.name), [collections]);
   const deletedCollectionUndoRef = useRef<{ snapshot: CollectionItem[]; view: View } | null>(null);
 
