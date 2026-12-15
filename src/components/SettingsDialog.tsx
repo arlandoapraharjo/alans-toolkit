@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
-import { Check, Download, Eye, EyeOff, MoonStar, SunMedium, Upload, X } from 'lucide-react';
+import { Check, Download, Eye, EyeOff, Monitor, MoonStar, SunMedium, Upload, X } from 'lucide-react';
 import { Dialog } from './ui/Dialog';
 import {
   clearAllAISettings,
@@ -14,11 +14,13 @@ import { exportTodos, parseBackup } from '../lib/backup';
 import type { Todo } from '../types/todo';
 import { cn } from '../lib/utils';
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 interface SettingsDialogProps {
   open: boolean;
   onClose: () => void;
-  theme: 'light' | 'dark';
-  onToggleTheme: () => void;
+  theme: ThemeMode;
+  onThemeChange: (mode: ThemeMode) => void;
   todos: Todo[];
   onImport: (todos: Todo[]) => void;
   onClearAll: () => void;
@@ -46,7 +48,7 @@ export function SettingsDialog({
   open,
   onClose,
   theme,
-  onToggleTheme,
+  onThemeChange,
   todos,
   onImport,
   onClearAll,
@@ -196,12 +198,12 @@ export function SettingsDialog({
                 <p className="text-xs text-muted">Choose light or dark workspace surface.</p>
               </div>
               <div className="inline-flex shrink-0 rounded-md border border-border bg-bg p-0.5">
-                {(['light', 'dark'] as const).map(mode => (
+                {(['system', 'light', 'dark'] as const).map(mode => (
                   <button
                     key={mode}
                     type="button"
                     aria-pressed={theme === mode}
-                    onClick={() => theme !== mode && onToggleTheme()}
+                    onClick={() => theme !== mode && onThemeChange(mode)}
                     className={cn(
                       'inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium transition-colors',
                       theme === mode
@@ -209,12 +211,14 @@ export function SettingsDialog({
                         : 'text-muted hover:text-fg'
                     )}
                   >
-                    {mode === 'light' ? (
+                    {mode === 'system' ? (
+                      <Monitor className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    ) : mode === 'light' ? (
                       <SunMedium className="h-3.5 w-3.5" strokeWidth={1.75} />
                     ) : (
                       <MoonStar className="h-3.5 w-3.5" strokeWidth={1.75} />
                     )}
-                    {mode === 'light' ? 'Light' : 'Dark'}
+                    {mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}
                   </button>
                 ))}
               </div>

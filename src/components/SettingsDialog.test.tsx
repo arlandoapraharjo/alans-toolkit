@@ -46,7 +46,7 @@ describe('SettingsDialog', () => {
         open
         onClose={vi.fn()}
         theme="dark"
-        onToggleTheme={vi.fn()}
+        onThemeChange={vi.fn()}
         todos={sampleTodos}
         onImport={vi.fn()}
         onClearAll={vi.fn()}
@@ -68,7 +68,7 @@ describe('SettingsDialog', () => {
   });
 
   it('toggles theme, exports backup, and requires confirmation to clear all tasks', () => {
-    const onToggleTheme = vi.fn();
+    const onThemeChange = vi.fn();
     const onClearAll = vi.fn();
     const exportSpy = vi.spyOn(backup, 'exportTodos').mockImplementation(() => {});
 
@@ -77,7 +77,7 @@ describe('SettingsDialog', () => {
         open
         onClose={vi.fn()}
         theme="dark"
-        onToggleTheme={onToggleTheme}
+        onThemeChange={onThemeChange}
         todos={sampleTodos}
         onImport={vi.fn()}
         onClearAll={onClearAll}
@@ -85,7 +85,7 @@ describe('SettingsDialog', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Light' }));
-    expect(onToggleTheme).toHaveBeenCalledTimes(1);
+    expect(onThemeChange).toHaveBeenCalledWith('light');
 
     fireEvent.click(screen.getByRole('button', { name: /export json/i }));
     expect(exportSpy).toHaveBeenCalledWith(sampleTodos);
@@ -111,7 +111,7 @@ describe('SettingsDialog', () => {
         open
         onClose={vi.fn()}
         theme="light"
-        onToggleTheme={vi.fn()}
+        onThemeChange={vi.fn()}
         todos={sampleTodos}
         onImport={vi.fn()}
         onClearAll={vi.fn()}

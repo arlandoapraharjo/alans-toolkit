@@ -8,12 +8,26 @@ import { PageHeader } from './components/shell/PageHeader';
 import { Composer } from './components/task/Composer';
 import { TaskList } from './components/task/TaskList';
 import { CommandPalette } from './components/CommandPalette';
-import { SettingsDialog } from './components/SettingsDialog';
+import { SettingsDialog, type ThemeMode } from './components/SettingsDialog';
 import { Toast } from './components/ui/Toast';
 import { countViews, sortTodos, viewTitle, viewTodos, type SortMode } from './lib/nav';
 import { formatMinutes, sumMinutes } from './lib/duration';
 import { exportTodos } from './lib/backup';
 import type { CollectionItem, Todo, View } from './types/todo';
+
+function readThemeMode(): ThemeMode {
+  try {
+    const raw = localStorage.getItem('oc.theme');
+    if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+  } catch {
+    /* ignore storage errors */
+  }
+  return 'system';
+}
+
+function getSystemDark(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+}
 
 export default function App() {
   const {
@@ -39,9 +53,9 @@ export default function App() {
   const categoryNames = useMemo(() => collections.map(c => c.name), [collections]);
   const deletedCollectionUndoRef = useRef<{ snapshot: CollectionItem[]; view: View } | null>(null);
 
-  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-  );
+  const [themeMode, setThemeMode] = useState<ThemeMode>(readThemeMode);
+  const [systemDark, setSystemDark] = useState<boolean>(getSystemDark);
+  const theme: 'light' | 'dark' = themeMode === 'system' ? (systemDark ? 'dark' : 'light') : themeMode;
   const [view, setView] = useState<View>('inbox');
   const [sort, setSort] = useState<SortMode>('manual');
   const [query, setQuery] = useState('');
@@ -81,13 +95,28 @@ export default function App() {
     .join(' · ');
 
   useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#0f0f11' : '#fbfbfa');
+  }, [theme]);
+
+  const changeThemeMode = useCallback((next: ThemeMode) => {
+    setThemeMode(next);
     try {
-      localStorage.setItem('oc.theme', theme);
+      localStorage.setItem('oc.theme', next);
     } catch {
       /* storage may be unavailable in private mode */
     }
-  }, [theme]);
+  }, []);
 
   useEffect(() => {
     document.title = `${viewTitle(view)} — Overclocked`;
@@ -120,8 +149,8 @@ export default function App() {
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme(t => (t === 'dark' ? 'light' : 'dark'));
-  }, []);
+    changeThemeMode(theme === 'dark' ? 'light' : 'dark');
+  }, [changeThemeMode, theme]);
 
   const handleRenameCollection = useCallback(
     (oldName: string, newName: string) => {
@@ -312,8 +341,8 @@ export default function App() {
         <SettingsDialog
           open
           onClose={() => setSettingsOpen(false)}
-          theme={theme}
-          onToggleTheme={toggleTheme}
+          theme={themeMode}
+          onThemeChange={changeThemeMode}
           todos={todos}
           onImport={next => replaceTodos(next, 'Tasks imported')}
           onClearAll={() => replaceTodos([], 'All tasks cleared')}
