@@ -49,10 +49,13 @@ describe('sanitizeRawInput', () => {
 describe('maskSensitiveInfo', () => {
   it('redacts the active key and common key formats', () => {
     const key = 'sk-ant-super-secret-key-value';
-    const message = `failed for ${key} and AIza${'a'.repeat(35)} and Bearer abc.def`;
+    const message = `failed for ${key} and AIza${'a'.repeat(35)} and sk-proj-${'b'.repeat(20)} and sk-svcacct-${'c'.repeat(20)} and sk-ant-api03-${'d'.repeat(20)} and Bearer abc.def`;
     const masked = maskSensitiveInfo(message, key);
     expect(masked).not.toContain(key);
     expect(masked).not.toContain('AIzaaaaa');
+    expect(masked).not.toContain('sk-proj-');
+    expect(masked).not.toContain('sk-svcacct-');
+    expect(masked).not.toContain('sk-ant-api03-');
     expect(masked).not.toContain('abc.def');
     expect(masked).toContain('[REDACTED_API_KEY]');
   });

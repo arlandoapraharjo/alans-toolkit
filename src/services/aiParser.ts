@@ -92,8 +92,9 @@ export function maskSensitiveInfo(rawMessage: string, activeKey?: string): strin
   // Generic pattern redaction for common API key formats (Gemini, OpenAI, Anthropic, generic Bearer)
   cleaned = cleaned
     .replace(/AIza[0-9A-Za-z-_]{35}/g, '[REDACTED_GEMINI_KEY]')
-    .replace(/sk-[a-zA-Z0-9_-]{20,}/g, '[REDACTED_OPENAI_KEY]')
-    .replace(/sk-ant-[a-zA-Z0-9_-]{20,}/g, '[REDACTED_CLAUDE_KEY]')
+    .replace(/sk-ant-(?:api03-)?[a-zA-Z0-9_-]{16,}/g, '[REDACTED_CLAUDE_KEY]')
+    .replace(/sk-(?:proj|svcacct)-[a-zA-Z0-9_-]{16,}/g, '[REDACTED_OPENAI_KEY]')
+    .replace(/sk-[a-zA-Z0-9_-]{16,}/g, '[REDACTED_API_KEY]')
     .replace(/key=[a-zA-Z0-9_-]+/gi, 'key=[REDACTED]')
     .replace(/Bearer\s+[a-zA-Z0-9_.-]+/gi, 'Bearer [REDACTED]');
   return cleaned;
