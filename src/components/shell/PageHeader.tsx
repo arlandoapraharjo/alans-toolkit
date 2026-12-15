@@ -42,7 +42,7 @@ export function PageHeader({ title, meta, percent, sort, onSortChange }: PageHea
           aria-valuenow={percent}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="Tasks completed"
+          aria-label="All tasks completed"
           className="h-[3px] w-full overflow-hidden rounded-full bg-border"
         >
           <motion.div
