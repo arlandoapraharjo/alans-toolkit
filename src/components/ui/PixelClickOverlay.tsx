@@ -17,6 +17,7 @@ interface BurstPiece {
   tilt: number;
   vTilt: number;
   isConfetti: boolean;
+  dissolve?: boolean;
   life: number;
   maxLife: number;
   color: string;
@@ -39,6 +40,8 @@ const CONFETTI_PALETTE = [
   '#29b6f6',
   '#9b59ff',
 ];
+const DISSOLVE_CHARS = ['#', '%', '&', '@', '$', '*', '+', '-', '=', ':', ';', '/', '\\', '|', '<', '>', '~', '^'];
+const MAX_DISSOLVE_GLYPHS = 44;
 const MONO_FONT = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
 /** Idle-sleeping canvas overlay rendering ASCII sparks at clicks and ASCII confetti falling from the top. */
@@ -88,13 +91,42 @@ export function PixelClickOverlay({ enabled, accentColor }: PixelClickOverlayPro
       pieces.push(piece);
     };
 
-    const spawn = (x: number, y: number, kind: PixelBurstKind) => {
+    const spawn = (x: number, y: number, kind: PixelBurstKind, detail?: PixelBurstDetail) => {
       const cs = getComputedStyle(document.documentElement);
       const accent = accentRef.current || cs.getPropertyValue('--accent').trim() || '#8b87ff';
       const fg = cs.getPropertyValue('--fg').trim() || '#ececef';
-      const isConfetti = kind === 'complete' || kind === 'celebrate';
+      const isConfetti = kind === 'celebrate';
 
-      if (isConfetti) {
+      if (kind === 'dissolve') {
+        const chars = Array.from(detail?.text ?? '');
+        const width = detail?.width ?? 0;
+        const height = detail?.height ?? 0;
+        if (chars.length === 0 || width <= 0 || height <= 0) return;
+        const count = Math.min(chars.length, MAX_DISSOLVE_GLYPHS);
+        const size = Math.max(10, Math.min(14, height * 0.85));
+        for (let i = 0; i < count; i++) {
+          const source = chars[Math.floor((i / count) * chars.length)] ?? '#';
+          const scrambled = DISSOLVE_CHARS[Math.floor(Math.random() * DISSOLVE_CHARS.length)] ?? source;
+          const maxLife = 0.42 + Math.random() * 0.3;
+          pushPiece({
+            x: x + ((i + 0.5) / count) * width,
+            y: y + height / 2,
+            vx: (Math.random() - 0.5) * 110,
+            vy: -24 - Math.random() * 70,
+            char: Math.random() < 0.45 ? source : scrambled,
+            size,
+            rot: 0,
+            vRot: 0,
+            tilt: 0,
+            vTilt: 0,
+            isConfetti: false,
+            dissolve: true,
+            life: maxLife,
+            maxLife,
+            color: detail?.color || fg,
+          });
+        }
+      } else if (isConfetti) {
         // Confetti always falls across the top edge, never from the cursor or progress bar.
         const count = kind === 'celebrate' ? 58 : 26;
         for (let i = 0; i < count; i++) {
@@ -168,7 +200,14 @@ export function PixelClickOverlay({ enabled, accentColor }: PixelClickOverlayPro
           continue;
         }
 
-        if (p.isConfetti) {
+        if (p.dissolve) {
+          p.vy += 520 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (Math.random() < dt * 22) {
+            p.char = DISSOLVE_CHARS[Math.floor(Math.random() * DISSOLVE_CHARS.length)] ?? p.char;
+          }
+        } else if (p.isConfetti) {
           p.vy += 90 * dt;
           p.x += (p.vx + Math.sin(p.tilt) * 20) * dt;
           p.y += p.vy * dt;
@@ -217,7 +256,7 @@ export function PixelClickOverlay({ enabled, accentColor }: PixelClickOverlayPro
     const onBurstEvent = (e: Event) => {
       const detail = (e as CustomEvent<PixelBurstDetail>).detail;
       if (!detail) return;
-      spawn(detail.x, detail.y, detail.kind);
+      spawn(detail.x, detail.y, detail.kind, detail);
     };
 
     resize();

@@ -5,7 +5,7 @@ import { Composer } from './Composer';
 import * as aiParser from '../../services/aiParser';
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-06-15T10:00:00'));
 });
 

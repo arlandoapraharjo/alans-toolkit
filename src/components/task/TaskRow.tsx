@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { motion, Reorder, useDragControls } from 'motion/react';
+import { AnimatePresence, motion, Reorder, useDragControls } from 'motion/react';
 import { GripVertical, ListChecks, Repeat, Trash2 } from 'lucide-react';
 import type { Priority, Todo } from '../../types/todo';
 import { cn } from '../../lib/utils';
 import { formatDue, isOverdue, todayISO } from '../../lib/date';
-import { emitElementPixelBurst } from '../../lib/pixelBurst';
+import { emitDissolveFromElement } from '../../lib/pixelBurst';
 import { TaskDetail } from './TaskDetail';
 
 interface TaskRowProps {
@@ -47,12 +47,25 @@ export function TaskRow({
   );
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pressOrigin = useRef<{ x: number; y: number } | null>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const wasCompleted = useRef(todo.completed);
+  const [pulse, setPulse] = useState(0);
 
   useEffect(() => {
     return () => {
       if (longPressTimer.current) clearTimeout(longPressTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (todo.completed && !wasCompleted.current) setPulse(p => p + 1);
+    wasCompleted.current = todo.completed;
+  }, [todo.completed]);
+
+  function requestDelete() {
+    emitDissolveFromElement(titleRef.current);
+    onDelete();
+  }
 
   function clearLongPress() {
     if (longPressTimer.current) {
@@ -101,16 +114,23 @@ export function TaskRow({
         dragSnapToOrigin
         onDragEnd={(_e, info) => {
           if (info.offset.x <= -72 || info.velocity.x <= -400) {
-            onDelete();
+            requestDelete();
           }
         }}
         className={cn(
-          'row-in relative flex min-h-11 items-center gap-2 rounded-lg border px-3 pr-2 transition-colors sm:gap-2.5',
+          'relative flex min-h-11 items-center gap-2 rounded-lg border px-3 pr-2 transition-colors sm:gap-2.5',
           selected
             ? 'border-accent/45 bg-surface-hover'
             : 'border-border bg-surface hover:border-border-strong hover:bg-surface-hover'
         )}
       >
+        {pulse > 0 && (
+          <span
+            key={`wash-${pulse}`}
+            aria-hidden
+            className="row-wash pointer-events-none absolute inset-0 rounded-lg bg-accent/10"
+          />
+        )}
         {selected && (
           <motion.span
             layoutId="task-selected"
@@ -144,7 +164,6 @@ export function TaskRow({
           aria-label={todo.completed ? 'Mark task active' : 'Mark task completed'}
           onClick={e => {
             e.stopPropagation();
-            if (!todo.completed) emitElementPixelBurst(e.currentTarget, 'complete');
             onToggle();
           }}
           className={cn(
@@ -161,12 +180,19 @@ export function TaskRow({
                 : { duration: 0.14 }
             }
             className={cn(
-              'flex h-4 w-4 items-center justify-center rounded-sm border transition-colors',
+              'relative flex h-4 w-4 items-center justify-center rounded-sm border transition-colors',
               todo.completed
                 ? 'border-accent bg-accent text-accent-fg'
                 : 'border-border-strong hover:border-muted'
             )}
           >
+            {pulse > 0 && (
+              <span
+                key={`ring-${pulse}`}
+                aria-hidden
+                className="check-ring pointer-events-none absolute -inset-px rounded-md border border-accent"
+              />
+            )}
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -206,7 +232,7 @@ export function TaskRow({
               todo.completed ? 'text-muted' : 'text-fg'
             )}
           >
-            <span className="strike" data-done={todo.completed}>
+            <span ref={titleRef} data-dissolve className="strike" data-done={todo.completed}>
               {todo.title}
             </span>
           </span>
@@ -268,7 +294,7 @@ export function TaskRow({
           aria-label="Delete task"
           onClick={e => {
             e.stopPropagation();
-            onDelete();
+            requestDelete();
           }}
           className={cn(
             'flex shrink-0 items-center justify-center rounded-md text-subtle transition-[opacity,background-color,color] duration-150 hover:bg-surface hover:text-danger focus-visible:opacity-100',
@@ -282,17 +308,26 @@ export function TaskRow({
         </button>
       </motion.div>
 
-      {open && (
-        <TaskDetail
-          todo={todo}
-          categories={categories}
-          onChange={onChange}
-          onDelete={onDelete}
-          onClose={onOpen}
-        />
-      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <TaskDetail
+            key="detail"
+            todo={todo}
+            categories={categories}
+            onChange={onChange}
+            onToggle={onToggle}
+            onDelete={requestDelete}
+            onClose={onOpen}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
+
+  const rowTransition = {
+    height: { duration: 0.2, ease: [0.22, 1, 0.36, 1] as const },
+    opacity: { duration: 0.14, ease: 'easeOut' as const },
+  };
 
   if (!reorderable) {
     return (
@@ -300,9 +335,13 @@ export function TaskRow({
         aria-current={selected ? 'true' : undefined}
         layout="position"
         id={`task-${todo.id}`}
+        initial={{ opacity: 0, height: 0 }}
+        animate={{ opacity: 1, height: 'auto' }}
+        exit={{ opacity: 0, height: 0 }}
+        transition={rowTransition}
         className="group relative overflow-hidden rounded-lg"
       >
-        {rowBody}
+        <div className="pb-1.5">{rowBody}</div>
       </motion.li>
     );
   }
@@ -315,10 +354,14 @@ export function TaskRow({
       dragListener={false}
       dragControls={dragControls}
       layout="position"
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={rowTransition}
       whileDrag={{ zIndex: 30, boxShadow: '0 12px 32px rgb(0 0 0 / 0.24)' }}
       className="group relative overflow-hidden rounded-lg"
     >
-      {rowBody}
+      <div className="pb-1.5">{rowBody}</div>
     </Reorder.Item>
   );
 }

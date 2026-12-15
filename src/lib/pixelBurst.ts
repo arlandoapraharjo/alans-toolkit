@@ -1,9 +1,13 @@
-export type PixelBurstKind = 'click' | 'complete' | 'add' | 'celebrate';
+export type PixelBurstKind = 'click' | 'add' | 'celebrate' | 'dissolve';
 
 export interface PixelBurstDetail {
   x: number;
   y: number;
   kind: PixelBurstKind;
+  text?: string;
+  width?: number;
+  height?: number;
+  color?: string;
 }
 
 export const PIXEL_BURST_EVENT = 'oc:pixel-burst';
@@ -30,6 +34,30 @@ export function savePixelEffectsEnabled(enabled: boolean): void {
 export function emitPixelBurst(detail: PixelBurstDetail): void {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent<PixelBurstDetail>(PIXEL_BURST_EVENT, { detail }));
+}
+
+/** Emits an ASCII dissolve burst across a text element's box, sampling its glyphs and color. */
+export function emitDissolveFromElement(el: Element | null | undefined): void {
+  if (!el || typeof window === 'undefined') return;
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  const text = (el.textContent ?? '').trim();
+  if (!text) return;
+  let color: string | undefined;
+  try {
+    color = window.getComputedStyle(el).color || undefined;
+  } catch {
+    color = undefined;
+  }
+  emitPixelBurst({
+    x: rect.left,
+    y: rect.top,
+    kind: 'dissolve',
+    text,
+    width: rect.width,
+    height: rect.height,
+    color,
+  });
 }
 
 /** Emits a pixel spark burst centered on a DOM element, if present. */

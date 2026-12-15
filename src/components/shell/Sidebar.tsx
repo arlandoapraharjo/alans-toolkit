@@ -26,6 +26,7 @@ import type { ViewCounts } from '../../lib/nav';
 import type { CollectionIcon, CollectionItem, View } from '../../types/todo';
 import { getTransitionOrigin, runThemeTransition } from '../../lib/themeTransition';
 import { cn } from '../../lib/utils';
+import { RollingNumber } from '../ui/RollingNumber';
 
 interface SidebarProps {
   view: View;
@@ -96,7 +97,10 @@ function NavItem({
       />
       <span className="relative flex-1 truncate text-left">{label}</span>
       {count > 0 && (
-        <span className="relative font-mono text-[11px] tabular-nums text-subtle">{count}</span>
+        <RollingNumber
+          value={count}
+          className="relative font-mono text-[11px] text-subtle"
+        />
       )}
     </button>
   );

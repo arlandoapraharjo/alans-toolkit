@@ -46,6 +46,36 @@ export function viewTodos(todos: Todo[], view: View, query = '', today = todayIS
   return list;
 }
 
+/** Incomplete tasks remaining in a view; null for views that have no "finished" state. */
+export function unfinishedInView(todos: Todo[], view: View, today = todayISO()): number | null {
+  if (view === 'completed') return null;
+  if (view === 'all') return todos.filter(t => !t.completed).length;
+  return viewTodos(todos, view, '', today).length;
+}
+
+const SMART_VIEW_ORDER: View[] = ['inbox', 'today', 'upcoming', 'all', 'completed'];
+
+/** Position of a view in sidebar order: smart lists first, then collections in display order. */
+export function viewIndex(view: View, categoryNames: readonly string[]): number {
+  const smart = SMART_VIEW_ORDER.indexOf(view);
+  if (smart !== -1) return smart;
+  if (view.startsWith('category:')) {
+    const i = categoryNames.indexOf(view.slice(9));
+    return SMART_VIEW_ORDER.length + (i === -1 ? categoryNames.length : i);
+  }
+  return 0;
+}
+
+export type ViewDirection = 'forward' | 'back';
+
+export function viewDirection(
+  from: View,
+  to: View,
+  categoryNames: readonly string[]
+): ViewDirection {
+  return viewIndex(to, categoryNames) >= viewIndex(from, categoryNames) ? 'forward' : 'back';
+}
+
 export function viewTitle(view: View): string {
   if (view === 'inbox') return 'Inbox';
   if (view === 'today') return 'Today';

@@ -157,9 +157,6 @@ dialog[open]::backdrop {
 .panel-in {
   animation: panel-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.row-in {
-  animation: row-in 160ms ease-out both;
-}
 .fade-in {
   animation: fade-in 200ms ease-out both;
 }
@@ -172,17 +169,17 @@ dialog[open]::backdrop {
 .toast-timer {
   animation: toast-timer 6s linear forwards;
 }
+.check-ring {
+  animation: check-ring 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.row-wash {
+  animation: row-wash 520ms ease-out both;
+}
 
 @keyframes panel-in {
   from {
     opacity: 0;
     transform: translateY(-4px) scale(0.99);
-  }
-}
-@keyframes row-in {
-  from {
-    opacity: 0;
-    transform: translateY(2px);
   }
 }
 @keyframes fade-in {
@@ -210,6 +207,27 @@ dialog[open]::backdrop {
     transform: scaleX(0);
   }
 }
+@keyframes check-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes row-wash {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -231,8 +249,61 @@ dialog[open]::backdrop {
   }
 }
 
+/* Direction-aware workspace view switch driven by typed View Transitions. */
+html:active-view-transition-type(forward),
+html:active-view-transition-type(back) {
+  view-transition-name: none;
+}
+html:active-view-transition-type(forward) [data-vt-content],
+html:active-view-transition-type(back) [data-vt-content] {
+  view-transition-name: workspace;
+}
+::view-transition-old(workspace),
+::view-transition-new(workspace) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html:active-view-transition-type(forward)::view-transition-old(workspace) {
+  animation: vt-out-left 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html:active-view-transition-type(forward)::view-transition-new(workspace) {
+  animation: vt-in-right 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html:active-view-transition-type(back)::view-transition-old(workspace) {
+  animation: vt-out-right 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html:active-view-transition-type(back)::view-transition-new(workspace) {
+  animation: vt-in-left 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes vt-out-left {
+  to {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+@keyframes vt-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes vt-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes vt-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(root) {
+  ::view-transition-new(root),
+  ::view-transition-old(workspace),
+  ::view-transition-new(workspace) {
     animation: none !important;
   }
 

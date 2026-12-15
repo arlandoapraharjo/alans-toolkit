@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, CheckCircle2, Plus, Repeat, X } from 'lucide-react';
+import { Check, Plus, Repeat, X } from 'lucide-react';
 import type { Category, Priority, RecurrenceRule, Subtask, Todo } from '../../types/todo';
 import { CATEGORIES, RECURRENCES, uid } from '../../lib/tasks';
 import { ChipSelect, type ChipOption } from '../ui/ChipSelect';
@@ -10,9 +10,9 @@ import { EstimateCombobox } from '../ui/EstimateCombobox';
 interface TaskDetailProps {
   todo: Todo;
   categories?: Category[];
+  saved: boolean;
   onChange: (patch: Partial<Todo>) => void;
-  onDelete: () => void;
-  onClose: () => void;
+  onEdit: () => void;
 }
 
 const PRIORITY_OPTIONS: ChipOption<Priority>[] = [
@@ -24,31 +24,38 @@ const RECURRENCE_OPTIONS: ChipOption<'' | RecurrenceRule>[] = [
   { value: '', label: 'No repeat' },
   ...RECURRENCES.map(r => ({ value: r, label: r.charAt(0).toUpperCase() + r.slice(1) })),
 ];
+// Same quiet chip language as the composer: no border or fill until hover.
+const CHIP_CLASS =
+  'h-6 rounded-sm border-transparent bg-transparent px-1.5 hover:border-transparent hover:bg-surface-hover';
 
 export function TaskDetail({
   todo,
   categories = CATEGORIES,
+  saved,
   onChange,
-  onDelete,
-  onClose,
+  onEdit,
 }: TaskDetailProps) {
   const categoryOptions: ChipOption<Category>[] = categories.map(c => ({ value: c, label: c }));
-  const [saved, setSaved] = useState(false);
   const [subtaskDraft, setSubtaskDraft] = useState('');
-  const timer = useRef<number | undefined>(undefined);
+  const [addingSubtask, setAddingSubtask] = useState(false);
+  const subtaskInputRef = useRef<HTMLInputElement>(null);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
   const subtasks = todo.subtasks ?? [];
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (addingSubtask) subtaskInputRef.current?.focus();
+  }, [addingSubtask]);
 
-  function touch() {
-    setSaved(false);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setSaved(true), 800);
-  }
+  useEffect(() => {
+    const el = notesRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+  }, [todo.notes]);
 
   function updateSubtasks(next: Subtask[]) {
     onChange({ subtasks: next.length ? next : undefined });
-    touch();
+    onEdit();
   }
 
   function addSubtask() {
@@ -60,42 +67,16 @@ export function TaskDetail({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: -6, scale: 0.99 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      initial={{ opacity: 0, y: -8, scaleY: 0.94 }}
+      animate={{ opacity: 1, y: 0, scaleY: 1 }}
+      exit={{ opacity: 0, y: -4, scaleY: 0.97, transition: { duration: 0.14, ease: 'easeOut' } }}
       transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-      className="mb-1 ml-8 mr-2 mt-1 space-y-2.5 rounded-lg border border-border bg-surface p-3"
+      style={{ transformOrigin: 'top' }}
+      className="space-y-1.5 rounded-b-lg border border-t-0 border-border bg-surface px-3 pb-3 pt-0.5"
     >
-      <input
-        type="text"
-        value={todo.title}
-        maxLength={150}
-        aria-label="Task title"
-        onChange={e => {
-          onChange({ title: e.target.value });
-          touch();
-        }}
-        onBlur={() => {
-          if (!todo.title.trim()) onChange({ title: 'Untitled task' });
-        }}
-        className="w-full bg-transparent text-sm font-medium"
-      />
-
-      <textarea
-        value={todo.notes ?? ''}
-        maxLength={5000}
-        rows={3}
-        placeholder="Add a note…"
-        aria-label="Note"
-        onChange={e => {
-          onChange({ notes: e.target.value });
-          touch();
-        }}
-        className="w-full resize-y rounded-md border border-border bg-bg p-2 font-reading text-[15px] leading-[26px] placeholder:text-subtle"
-      />
-
-      <div className="space-y-1.5" aria-label="Subtasks">
+      <div className="space-y-0.5" aria-label="Subtasks">
         {subtasks.length > 0 && (
-          <ul className="space-y-1">
+          <ul className="space-y-0.5">
             {subtasks.map(sub => (
               <li key={sub.id} className="group/sub flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-surface-hover">
                 <button
@@ -148,46 +129,75 @@ export function TaskDetail({
           </ul>
         )}
 
-        <div className="flex items-center gap-1.5">
-          <input
-            type="text"
-            value={subtaskDraft}
-            maxLength={150}
-            onChange={e => setSubtaskDraft(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
+        {addingSubtask ? (
+          <div className="flex items-center gap-2 px-1 py-0.5">
+            <span aria-hidden className="h-4 w-4 shrink-0" />
+            <input
+              ref={subtaskInputRef}
+              type="text"
+              value={subtaskDraft}
+              maxLength={150}
+              onChange={e => setSubtaskDraft(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  addSubtask();
+                }
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setSubtaskDraft('');
+                  setAddingSubtask(false);
+                }
+              }}
+              onBlur={() => {
                 addSubtask();
-              }
-            }}
-            placeholder="Add subtask…"
-            aria-label="New subtask title"
-            className="h-7 min-w-0 flex-1 rounded-md border border-border bg-bg px-2 text-xs text-fg placeholder:text-subtle"
-          />
+                setAddingSubtask(false);
+              }}
+              placeholder="Add a subtask…"
+              aria-label="New subtask title"
+              className="min-w-0 flex-1 bg-transparent px-1 text-xs text-fg placeholder:text-subtle"
+            />
+          </div>
+        ) : (
           <button
             type="button"
-            onClick={addSubtask}
-            disabled={!subtaskDraft.trim()}
-            aria-label="Add subtask"
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-bg px-2 text-xs text-muted transition-colors hover:bg-surface-hover hover:text-fg disabled:opacity-50"
+            onClick={() => setAddingSubtask(true)}
+            className="flex items-center gap-2 rounded-md px-1 py-1 text-xs text-muted transition-colors hover:text-fg"
           >
-            <Plus className="h-3 w-3" strokeWidth={2} />
-            Add
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Add a subtask
           </button>
-        </div>
+        )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <textarea
+        ref={notesRef}
+        value={todo.notes ?? ''}
+        maxLength={5000}
+        rows={1}
+        placeholder="Add a note…"
+        aria-label="Note"
+        onChange={e => {
+          onChange({ notes: e.target.value });
+          onEdit();
+        }}
+        className="block max-h-60 w-full resize-none overflow-y-auto rounded-md border border-transparent bg-transparent px-1 py-1 font-reading text-[15px] leading-[26px] placeholder:text-subtle focus:border-border"
+      />
+
+      <div className="flex flex-wrap items-center gap-0.5">
         <DatePicker
           value={todo.dueDate}
           onChange={d => onChange({ dueDate: d })}
           ariaLabel="Due date"
+          className={CHIP_CLASS}
         />
 
         <EstimateCombobox
           value={todo.estimatedTime}
           onChange={e => onChange({ estimatedTime: e })}
           ariaLabel="Estimate"
+          className={CHIP_CLASS}
         />
 
         <ChipSelect
@@ -195,6 +205,7 @@ export function TaskDetail({
           options={PRIORITY_OPTIONS}
           onChange={p => onChange({ priority: p })}
           ariaLabel="Priority"
+          className={CHIP_CLASS}
         />
 
         <ChipSelect
@@ -202,6 +213,7 @@ export function TaskDetail({
           options={categoryOptions}
           onChange={c => onChange({ category: c })}
           ariaLabel="Collection"
+          className={CHIP_CLASS}
         />
 
         <ChipSelect
@@ -210,33 +222,16 @@ export function TaskDetail({
           onChange={r => onChange({ recurrence: r || undefined })}
           ariaLabel="Repeat"
           icon={<Repeat className="h-3 w-3 text-muted" strokeWidth={1.75} />}
+          className={CHIP_CLASS}
         />
 
         <span
-          className="ml-auto flex items-center gap-1 text-[11px] text-success transition-opacity"
+          className="ml-auto pl-2 text-[11px] text-muted transition-opacity"
           style={{ opacity: saved ? 1 : 0 }}
           aria-live="polite"
         >
-          <CheckCircle2 className="h-3 w-3" strokeWidth={2} />
           Saved
         </span>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          onClick={onDelete}
-          className="h-7 rounded-md border border-danger/30 px-2 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
-        >
-          Delete task
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-7 rounded-md border border-border px-2.5 text-xs text-muted transition-colors hover:bg-surface-hover hover:text-fg"
-        >
-          Done
-        </button>
       </div>
     </motion.div>
   );

@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { countViews, groupByDueDate, sortTodos, viewTitle, viewTodos } from './nav';
+import {
+  countViews,
+  groupByDueDate,
+  sortTodos,
+  unfinishedInView,
+  viewDirection,
+  viewTitle,
+  viewTodos,
+} from './nav';
 import type { Todo } from '../types/todo';
 
 const todo = (overrides: Partial<Todo> = {}): Todo => ({
@@ -68,6 +76,17 @@ describe('viewTitle', () => {
   });
 });
 
+describe('unfinishedInView', () => {
+  it('counts remaining work per view and ignores the completed view', () => {
+    expect(unfinishedInView(todos, 'inbox')).toBe(5);
+    expect(unfinishedInView(todos, 'today')).toBe(2);
+    expect(unfinishedInView(todos, 'upcoming')).toBe(2);
+    expect(unfinishedInView(todos, 'all')).toBe(5);
+    expect(unfinishedInView(todos, 'category:Work')).toBe(1);
+    expect(unfinishedInView(todos, 'completed')).toBeNull();
+  });
+});
+
 describe('countViews', () => {
   it('counts each view and collection from incomplete tasks only', () => {
     expect(countViews(todos)).toEqual({
@@ -92,6 +111,20 @@ describe('sortTodos', () => {
     expect(sortTodos(sample, 'priority').map(t => t.id)).toEqual(['b', 'c', 'a']);
     expect(sortTodos(sample, 'dueDate').map(t => t.id)).toEqual(['c', 'a', 'b']);
     expect(sortTodos(sample, 'created').map(t => t.id)).toEqual(['b', 'c', 'a']);
+  });
+});
+
+describe('viewDirection', () => {
+  const collections = ['Work', 'Personal', 'Design'];
+
+  it('orders smart views first, then collections in display order', () => {
+    expect(viewDirection('inbox', 'today', collections)).toBe('forward');
+    expect(viewDirection('today', 'inbox', collections)).toBe('back');
+    expect(viewDirection('completed', 'category:Work', collections)).toBe('forward');
+    expect(viewDirection('category:Work', 'completed', collections)).toBe('back');
+    expect(viewDirection('category:Work', 'category:Design', collections)).toBe('forward');
+    expect(viewDirection('category:Design', 'category:Work', collections)).toBe('back');
+    expect(viewDirection('category:Work', 'category:Work', collections)).toBe('forward');
   });
 });
 

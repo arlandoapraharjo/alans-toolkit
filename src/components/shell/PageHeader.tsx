@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ArrowUpDown } from 'lucide-react';
 import { motion } from 'motion/react';
 import type { SortMode } from '../../lib/nav';
@@ -5,7 +6,7 @@ import { ChipSelect, type ChipOption } from '../ui/ChipSelect';
 
 interface PageHeaderProps {
   title: string;
-  meta: string;
+  meta: ReactNode;
   percent: number | null;
   sort: SortMode;
   onSortChange: (sort: SortMode) => void;

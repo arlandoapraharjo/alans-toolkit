@@ -14,7 +14,17 @@ import { AsciiCanvas } from './components/ascii/AsciiCanvas';
 import { AsciiGalleryDialog } from './components/ascii/AsciiGalleryDialog';
 import { Toast } from './components/ui/Toast';
 import { PixelClickOverlay } from './components/ui/PixelClickOverlay';
-import { countViews, sortTodos, viewTitle, viewTodos, type SortMode } from './lib/nav';
+import { RollingNumber } from './components/ui/RollingNumber';
+import {
+  countViews,
+  sortTodos,
+  unfinishedInView,
+  viewDirection,
+  viewTitle,
+  viewTodos,
+  type SortMode,
+} from './lib/nav';
+import { runViewTransition } from './lib/viewTransition';
 import { formatMinutes, sumMinutes } from './lib/duration';
 import { exportTodos } from './lib/backup';
 import { resolveAsciiAppearance } from './lib/asciiGallery';
@@ -192,31 +202,39 @@ export default function App() {
       ? null
       : Math.round((todos.filter(t => t.completed).length / todos.length) * 100);
 
-  const prevClearedRef = useRef(todayCleared);
-  const prevPercentRef = useRef(percent);
+  const unfinished = unfinishedInView(todos, view, today);
+
+  const prevCelebrateRef = useRef({ todos, view, unfinished });
   useEffect(() => {
-    const justClearedToday = !prevClearedRef.current && todayCleared;
-    const justHit100 =
-      percent === 100 && prevPercentRef.current !== null && prevPercentRef.current < 100;
-    prevClearedRef.current = todayCleared;
-    prevPercentRef.current = percent;
-    if ((justClearedToday || justHit100) && typeof window !== 'undefined') {
+    const prev = prevCelebrateRef.current;
+    prevCelebrateRef.current = { todos, view, unfinished };
+    const justCompleted = todos.some(
+      t => t.completed && prev.todos.some(p => p.id === t.id && !p.completed)
+    );
+    if (
+      justCompleted &&
+      prev.view === view &&
+      prev.unfinished !== null &&
+      prev.unfinished > 0 &&
+      unfinished === 0 &&
+      !query.trim()
+    ) {
       emitPixelBurst({
         x: window.innerWidth / 2,
         y: window.innerHeight * 0.28,
         kind: 'celebrate',
       });
     }
-  }, [todayCleared, percent]);
+  }, [todos, view, unfinished, query]);
 
   const remaining = formatMinutes(sumMinutes(visible));
-  const meta = [
-    `${visible.length} ${visible.length === 1 ? 'task' : 'tasks'}`,
-    query.trim() ? `matching “${query.trim()}”` : '',
-    remaining ? `~${remaining} left` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const meta = (
+    <>
+      <RollingNumber value={visible.length} /> {visible.length === 1 ? 'task' : 'tasks'}
+      {query.trim() ? ` · matching “${query.trim()}”` : ''}
+      {remaining ? ` · ~${remaining} left` : ''}
+    </>
+  );
 
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -265,13 +283,23 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [canUndo, undoLabel, undoAt, expireUndo]);
 
-  const navigate = useCallback((next: View) => {
-    setView(next);
-    setQuery('');
-    setSelectedId(null);
-    setOpenId(null);
-    setSidebarOpen(false);
-  }, []);
+  const navigate = useCallback(
+    (next: View) => {
+      const apply = () => {
+        setView(next);
+        setQuery('');
+        setSelectedId(null);
+        setOpenId(null);
+        setSidebarOpen(false);
+      };
+      if (next === view) {
+        apply();
+        return;
+      }
+      runViewTransition(viewDirection(view, next, categoryNames), apply);
+    },
+    [view, categoryNames]
+  );
 
   const focusComposer = useCallback(() => {
     setPaletteOpen(false);
@@ -453,7 +481,7 @@ export default function App() {
             />
           )}
 
-          <main className="relative z-10 h-full overflow-y-auto">
+          <main data-vt-content className="relative z-10 h-full overflow-y-auto">
             <div className="mx-auto w-full max-w-[720px] px-5 py-8 sm:px-8">
               <PageHeader
                 title={viewTitle(view)}
@@ -475,6 +503,7 @@ export default function App() {
 
               <div className="mt-6">
                 <TaskList
+                  key={view}
                   todos={visible}
                   categories={categoryNames}
                   view={view}

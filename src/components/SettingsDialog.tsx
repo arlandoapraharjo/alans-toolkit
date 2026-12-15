@@ -237,7 +237,7 @@ export function SettingsDialog({
                 <div>
                   <p className="text-xs font-medium text-fg">Pixel sparks</p>
                   <p className="text-xs text-muted">
-                    Pixel sparks on clicks and new tasks, confetti on completions.
+                    Pixel sparks on clicks and new tasks, confetti when all tasks are done.
                   </p>
                 </div>
                 <button

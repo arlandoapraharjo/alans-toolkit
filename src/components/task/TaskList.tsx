@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { CheckCircle2, ListTodo } from 'lucide-react';
-import { Reorder } from 'motion/react';
+import { AnimatePresence, Reorder } from 'motion/react';
 import type { Todo, View } from '../../types/todo';
 import { groupByDueDate, viewTitle, type SortMode } from '../../lib/nav';
-import { emitElementPixelBurst } from '../../lib/pixelBurst';
+import { emitDissolveFromElement } from '../../lib/pixelBurst';
 import { TaskRow } from './TaskRow';
 
 interface TaskListProps {
@@ -124,9 +124,6 @@ export function TaskList({
         case ' ':
           if (current) {
             e.preventDefault();
-            if (!current.completed) {
-              emitElementPixelBurst(document.getElementById(`task-${current.id}`), 'complete');
-            }
             onToggle(current.id);
           }
           break;
@@ -141,6 +138,11 @@ export function TaskList({
           if (current) {
             e.preventDefault();
             const nextItem = orderedTodos[index + 1] ?? orderedTodos[index - 1] ?? null;
+            emitDissolveFromElement(
+              document
+                .getElementById(`task-${current.id}`)
+                ?.querySelector('[data-dissolve]')
+            );
             onDelete(current.id);
             onSelect(nextItem?.id ?? null);
             if (nextItem) {
@@ -264,10 +266,15 @@ export function TaskList({
 
   function renderList(items: Todo[], groupLabel?: string) {
     const label = groupLabel ? `${groupLabel} tasks` : `${viewTitle(view)} tasks`;
+    const rows = (
+      <AnimatePresence initial={false} mode="popLayout">
+        {items.map(renderRow)}
+      </AnimatePresence>
+    );
     if (!reorderable) {
       return (
-        <ul aria-label={label} className="space-y-1.5">
-          {items.map(renderRow)}
+        <ul aria-label={label}>
+          {rows}
         </ul>
       );
     }
@@ -277,9 +284,8 @@ export function TaskList({
         axis="y"
         values={items}
         onReorder={nextGroup => applyGroupReorder(items, nextGroup)}
-        className="space-y-1.5"
       >
-        {items.map(renderRow)}
+        {rows}
       </Reorder.Group>
     );
   }

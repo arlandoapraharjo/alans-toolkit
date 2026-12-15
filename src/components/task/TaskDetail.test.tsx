@@ -22,7 +22,13 @@ describe('TaskDetail subtasks', () => {
     const onChange = vi.fn();
 
     render(
-      <TaskDetail todo={baseTodo} onChange={onChange} onDelete={vi.fn()} onClose={vi.fn()} />
+      <TaskDetail
+        todo={baseTodo}
+        onChange={onChange}
+        onToggle={vi.fn()}
+        onDelete={vi.fn()}
+        onClose={vi.fn()}
+      />
     );
 
     const input = screen.getByLabelText('New subtask title');
@@ -43,5 +49,54 @@ describe('TaskDetail subtasks', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove subtask Tag release' }));
     expect(onChange).toHaveBeenLastCalledWith({ subtasks: undefined });
+  });
+});
+
+describe('TaskDetail actions', () => {
+  it('toggles completion and closes from the header controls', () => {
+    const onToggle = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <TaskDetail
+        todo={baseTodo}
+        onChange={vi.fn()}
+        onToggle={onToggle}
+        onDelete={vi.fn()}
+        onClose={onClose}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mark complete' }));
+    expect(onToggle).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close task details' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('requires confirmation before deleting', () => {
+    const onDelete = vi.fn();
+
+    render(
+      <TaskDetail
+        todo={baseTodo}
+        onChange={vi.fn()}
+        onToggle={vi.fn()}
+        onDelete={onDelete}
+        onClose={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Task actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete task' }));
+    expect(onDelete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onDelete).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Task actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete task' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDelete).toHaveBeenCalledOnce();
   });
 });
