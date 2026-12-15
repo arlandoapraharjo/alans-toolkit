@@ -27,6 +27,7 @@ export default function App() {
     clearCompleted,
     replaceTodos,
     reorderTodos,
+    loadSamples,
     canUndo,
     undoLabel,
     undoAt,
@@ -267,6 +268,7 @@ export default function App() {
                 onNavigate={navigate}
                 onFocusComposer={focusComposer}
                 onClearSearch={() => setQuery('')}
+                onLoadSamples={todos.length === 0 ? loadSamples : undefined}
               />
             </div>
           </div>

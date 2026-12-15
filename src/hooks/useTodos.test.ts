@@ -198,4 +198,12 @@ describe('useTodos', () => {
     act(() => result.current.undo());
     expect(result.current.todos.map(t => t.id)).toEqual(['b', 'c']);
   });
+
+  it('starts empty on a clean browser and loads samples on request', () => {
+    const { result } = renderHook(() => useTodos());
+    expect(result.current.todos).toEqual([]);
+
+    act(() => result.current.loadSamples());
+    expect(result.current.todos.length).toBeGreaterThan(0);
+  });
 });

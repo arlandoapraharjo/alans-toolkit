@@ -39,7 +39,7 @@ function loadTodos(): Todo[] {
     const list = arr.map(normalizeTodo).filter((t): t is Todo => t !== null);
     if (list.length > 0 || arr.length === 0) return list;
   }
-  return sampleTodos();
+  return [];
 }
 
 interface UndoEntry {
@@ -286,6 +286,12 @@ export function useTodos() {
     setTodos(next);
   }, []);
 
+  const loadSamples = useCallback(() => {
+    const samples = sampleTodos();
+    todosRef.current = samples;
+    setTodos(samples);
+  }, []);
+
   return {
     todos,
     storageError,
@@ -297,6 +303,7 @@ export function useTodos() {
     clearCompleted,
     replaceTodos,
     reorderTodos,
+    loadSamples,
     canUndo: !!undoState,
     undoLabel: undoState?.label ?? '',
     undoAt: undoState?.at ?? 0,

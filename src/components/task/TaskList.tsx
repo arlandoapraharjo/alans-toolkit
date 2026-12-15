@@ -23,6 +23,7 @@ interface TaskListProps {
   onNavigate: (view: View) => void;
   onFocusComposer: () => void;
   onClearSearch: () => void;
+  onLoadSamples?: () => void;
 }
 
 export function TaskList({
@@ -43,6 +44,7 @@ export function TaskList({
   onNavigate,
   onFocusComposer,
   onClearSearch,
+  onLoadSamples,
 }: TaskListProps) {
   const reorderable = sort === 'manual';
   const shouldGroup =
@@ -202,13 +204,24 @@ export function TaskList({
           <ListTodo className="empty-float mx-auto h-5 w-5 text-subtle" strokeWidth={1.5} />
         )}
         <p className="mt-3 text-sm text-muted">{empty.line}</p>
-        <button
-          type="button"
-          onClick={empty.run}
-          className="mt-4 h-8 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
-        >
-          {empty.action}
-        </button>
+        <div className="mt-4 flex items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={empty.run}
+            className="h-8 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
+          >
+            {empty.action}
+          </button>
+          {onLoadSamples && !query && view === 'inbox' && (
+            <button
+              type="button"
+              onClick={onLoadSamples}
+              className="h-8 rounded-md border border-border bg-bg px-3 text-xs font-medium text-fg transition-colors hover:bg-surface-hover"
+            >
+              Load sample tasks
+            </button>
+          )}
+        </div>
       </div>
     );
   }
