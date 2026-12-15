@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'motion/react';
 import { useCollections } from './hooks/useCollections';
+import { useToday } from './hooks/useToday';
 import { useTodos } from './hooks/useTodos';
 import { Sidebar } from './components/shell/Sidebar';
 import { TopBar } from './components/shell/TopBar';
@@ -68,11 +69,15 @@ export default function App() {
   const composerRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  const today = useToday();
   const visible = useMemo(
-    () => sortTodos(viewTodos(todos, view, query), sort),
-    [todos, view, query, sort]
+    () => sortTodos(viewTodos(todos, view, query, today), sort),
+    [todos, view, query, today, sort]
   );
-  const counts = useMemo(() => countViews(todos, categoryNames), [todos, categoryNames]);
+  const counts = useMemo(
+    () => countViews(todos, categoryNames, today),
+    [todos, categoryNames, today]
+  );
   const [hadToday, setHadToday] = useState(() => counts.today > 0);
   if (counts.today > 0 && !hadToday) setHadToday(true);
   if (view !== 'today' && counts.today === 0 && hadToday) setHadToday(false);

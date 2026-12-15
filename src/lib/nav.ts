@@ -19,8 +19,7 @@ export interface ViewCounts {
   categories: Record<Category, number>;
 }
 
-export function viewTodos(todos: Todo[], view: View, query = ''): Todo[] {
-  const today = todayISO();
+export function viewTodos(todos: Todo[], view: View, query = '', today = todayISO()): Todo[] {
   const q = query.trim().toLowerCase();
 
   let list = todos.filter(t => {
@@ -56,8 +55,11 @@ export function viewTitle(view: View): string {
   return view.slice(9);
 }
 
-export function countViews(todos: Todo[], categoryNames: Category[] = CATEGORIES): ViewCounts {
-  const today = todayISO();
+export function countViews(
+  todos: Todo[],
+  categoryNames: Category[] = CATEGORIES,
+  today = todayISO()
+): ViewCounts {
   const categories = Object.fromEntries(categoryNames.map(c => [c, 0])) as Record<Category, number>;
   const counts: ViewCounts = { inbox: 0, today: 0, upcoming: 0, all: todos.length, completed: 0, categories };
 
@@ -94,8 +96,7 @@ export function sortTodos(todos: Todo[], sort: SortMode): Todo[] {
   });
 }
 
-export function groupByDueDate(todos: Todo[]): DueGroup[] {
-  const today = todayISO();
+export function groupByDueDate(todos: Todo[], today = todayISO()): DueGroup[] {
   const tomorrow = addDaysISO(1);
   const weekEnd = addDaysISO(7);
 
