@@ -13,7 +13,7 @@ import { Toast } from './components/ui/Toast';
 import { countViews, sortTodos, viewTitle, viewTodos, type SortMode } from './lib/nav';
 import { formatMinutes, sumMinutes } from './lib/duration';
 import { exportTodos } from './lib/backup';
-import type { Todo, View } from './types/todo';
+import type { CollectionItem, Todo, View } from './types/todo';
 
 export default function App() {
   const {
@@ -34,8 +34,10 @@ export default function App() {
     undo,
     expireUndo,
   } = useTodos();
-  const { collections, addCollection, renameCollection, deleteCollection } = useCollections();
+  const { collections, addCollection, renameCollection, deleteCollection, setCollections } =
+    useCollections();
   const categoryNames = useMemo(() => collections.map(c => c.name), [collections]);
+  const deletedCollectionUndoRef = useRef<{ snapshot: CollectionItem[]; view: View } | null>(null);
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
     document.documentElement.classList.contains('dark') ? 'dark' : 'light'
@@ -138,18 +140,28 @@ export default function App() {
     [renameCollection, replaceTodos, todos, view]
   );
 
+  const handleUndo = useCallback(() => {
+    undo();
+    const pending = deletedCollectionUndoRef.current;
+    if (pending) {
+      setCollections(pending.snapshot);
+      setView(pending.view);
+      deletedCollectionUndoRef.current = null;
+    }
+  }, [undo, setCollections]);
+
   const handleDeleteCollection = useCallback(
     (name: string) => {
+      if (name.toLowerCase() === 'general') return;
+      deletedCollectionUndoRef.current = { snapshot: collections, view };
       deleteCollection(name);
-      if (todos.some(t => t.category === name)) {
-        replaceTodos(
-          todos.map(t => (t.category === name ? { ...t, category: 'General' } : t)),
-          `Deleted ${name}`
-        );
-      }
+      replaceTodos(
+        todos.map(t => (t.category === name ? { ...t, category: 'General' } : t)),
+        `Deleted ${name}`
+      );
       if (view === `category:${name}`) setView('inbox');
     },
-    [deleteCollection, replaceTodos, todos, view]
+    [collections, deleteCollection, replaceTodos, todos, view]
   );
 
   useEffect(() => {
@@ -168,7 +180,7 @@ export default function App() {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) {
         e.preventDefault();
-        undo();
+        handleUndo();
         return;
       }
       if (typing) return;
@@ -186,7 +198,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [undo, focusComposer]);
+  }, [handleUndo, focusComposer]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -276,7 +288,7 @@ export default function App() {
       </div>
 
       <AnimatePresence mode="wait">
-        {canUndo && <Toast key={undoAt} message={undoLabel} actionLabel="Undo" onAction={undo} />}
+        {canUndo && <Toast key={undoAt} message={undoLabel} actionLabel="Undo" onAction={handleUndo} />}
       </AnimatePresence>
 
       {paletteOpen && (
