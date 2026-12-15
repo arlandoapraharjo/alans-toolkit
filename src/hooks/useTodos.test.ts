@@ -93,7 +93,7 @@ describe('useTodos', () => {
     seed([todo('legacy', { title: 'Legacy task', priority: 'high', category: 'Work' })], LEGACY_KEY);
     const { result } = renderHook(() => useTodos());
 
-    expect(result.current.todos[0].title).toBe('Legacy task');
+    expect(result.current.todos[0]?.title).toBe('Legacy task');
     expect(localStorage.getItem(LEGACY_KEY)).not.toBeNull();
 
     act(() => vi.advanceTimersByTime(300));
@@ -168,17 +168,17 @@ describe('useTodos', () => {
 
       act(() => result.current.toggleTodo('r1'));
       expect(result.current.todos).toHaveLength(2);
-      const spawned = result.current.todos[0];
+      const spawned = result.current.todos[0]!;
       expect(spawned.completed).toBe(false);
       expect(spawned.dueDate).toBe('2026-06-16');
-      expect(spawned.subtasks?.[0].completed).toBe(false);
-      expect(result.current.todos[1].completed).toBe(true);
+      expect(spawned.subtasks?.[0]?.completed).toBe(false);
+      expect(result.current.todos[1]?.completed).toBe(true);
       expect(result.current.canUndo).toBe(true);
 
       act(() => result.current.undo());
       expect(result.current.todos).toHaveLength(1);
-      expect(result.current.todos[0].id).toBe('r1');
-      expect(result.current.todos[0].completed).toBe(false);
+      expect(result.current.todos[0]?.id).toBe('r1');
+      expect(result.current.todos[0]?.completed).toBe(false);
     } finally {
       vi.useRealTimers();
     }

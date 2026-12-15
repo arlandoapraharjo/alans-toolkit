@@ -231,7 +231,9 @@ export function Sidebar({
               type="button"
               aria-label={`Collection icon: ${newIcon}`}
               onClick={() =>
-                setNewIcon(ICON_ORDER[(ICON_ORDER.indexOf(newIcon) + 1) % ICON_ORDER.length])
+                setNewIcon(
+                  ICON_ORDER[(ICON_ORDER.indexOf(newIcon) + 1) % ICON_ORDER.length] ?? 'folder'
+                )
               }
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-bg text-muted hover:text-fg"
             >

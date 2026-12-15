@@ -471,7 +471,7 @@ function extractLocalDueDate(lower: string): string | undefined {
   const weekdayMatch = lower.match(
     /\b(?:next\s+)?(sunday|sun|monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thur|thu|friday|fri|saturday|sat)\b/i
   );
-  return weekdayMatch ? nextWeekdayISO(weekdayMatch[1]) : undefined;
+  return weekdayMatch?.[1] ? nextWeekdayISO(weekdayMatch[1]) : undefined;
 }
 
 // 4. Smart Local Rule-based NLP Extractor (Instant, Zero Key Required)
@@ -496,7 +496,7 @@ export function parseWithLocalHeuristics(text: string): ParsedTask[] {
     // Detect time markers (e.g. 15m, 30 min, 1 hour, 2h)
     let estimatedTime: string | undefined;
     const timeMatch = clean.match(/(\d+\s*(?:m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days))\b/i);
-    if (timeMatch) {
+    if (timeMatch?.[1]) {
       estimatedTime = timeMatch[1].replace(/\s+/g, '').toLowerCase();
       clean = clean.replace(timeMatch[0], '').replace(/[()]/g, '').trim();
     }

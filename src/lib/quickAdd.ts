@@ -83,7 +83,7 @@ export function parseQuickAdd(input: string, categories: Category[] = CATEGORIES
     }
 
     const durMatch = part.match(/^(\d+(?:m|min|mins|h|hr|hrs|d))$/i);
-    if (durMatch) {
+    if (durMatch?.[1]) {
       const val = durMatch[1].toLowerCase().replace(/mins?$/, 'm').replace(/hrs?$/, 'h');
       estimatedTime = val;
       tokens.push({ kind: 'estimatedTime', raw: part, label: val, value: val, start, end });

@@ -72,7 +72,7 @@ export function SettingsDialog({
 
   useEffect(() => () => window.clearTimeout(savedTimer.current), []);
 
-  const providerInfo = PROVIDERS.find(p => p.id === ai.provider) ?? PROVIDERS[0];
+  const providerInfo = PROVIDERS.find(p => p.id === ai.provider) ?? PROVIDERS[0]!;
   const hasKey = ai.apiKey.trim().length > 0;
   const isDirty =
     ai.provider !== savedAi.provider ||

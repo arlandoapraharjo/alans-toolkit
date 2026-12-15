@@ -100,13 +100,13 @@ export function groupByDueDate(todos: Todo[], today = todayISO()): DueGroup[] {
   const tomorrow = addDaysISO(1);
   const weekEnd = addDaysISO(7);
 
-  const buckets: Record<string, Todo[]> = {
-    overdue: [],
-    today: [],
-    tomorrow: [],
-    week: [],
-    later: [],
-    none: [],
+  const buckets = {
+    overdue: [] as Todo[],
+    today: [] as Todo[],
+    tomorrow: [] as Todo[],
+    week: [] as Todo[],
+    later: [] as Todo[],
+    none: [] as Todo[],
   };
 
   for (const todo of todos) {
@@ -118,7 +118,7 @@ export function groupByDueDate(todos: Todo[], today = todayISO()): DueGroup[] {
     else buckets.later.push(todo);
   }
 
-  const order: [string, string][] = [
+  const order: [keyof typeof buckets, string][] = [
     ['overdue', 'Overdue'],
     ['today', 'Today'],
     ['tomorrow', 'Tomorrow'],

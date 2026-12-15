@@ -61,10 +61,12 @@ export function DatePicker({ value, onChange, ariaLabel = 'Due date', className 
         setActiveIndex(i => (i - 1 + quickPicks.length) % quickPicks.length);
         break;
       case 'Enter':
-      case ' ':
+      case ' ': {
         e.preventDefault();
-        pick(quickPicks[activeIndex].value);
+        const picked = quickPicks[activeIndex];
+        if (picked) pick(picked.value);
         break;
+      }
       case 'Escape':
         e.preventDefault();
         e.stopPropagation();

@@ -250,8 +250,9 @@ export function useTodos() {
     (id: string) => {
       const list = todosRef.current;
       const index = list.findIndex(t => t.id === id);
-      if (index === -1) return;
-      recordUndo({ label: 'Task deleted', mode: 'insert', snapshot: list, items: [{ todo: list[index], index }] });
+      const target = list[index];
+      if (index === -1 || !target) return;
+      recordUndo({ label: 'Task deleted', mode: 'insert', snapshot: list, items: [{ todo: target, index }] });
       const next = list.filter(t => t.id !== id);
       todosRef.current = next;
       setTodos(next);
@@ -281,7 +282,7 @@ export function useTodos() {
   const reorderTodos = useCallback((nextVisible: Todo[]) => {
     const ids = new Set(nextVisible.map(t => t.id));
     let i = 0;
-    const next = todosRef.current.map(t => (ids.has(t.id) ? nextVisible[i++] : t));
+    const next = todosRef.current.map(t => (ids.has(t.id) ? (nextVisible[i++] ?? t) : t));
     todosRef.current = next;
     setTodos(next);
   }, []);

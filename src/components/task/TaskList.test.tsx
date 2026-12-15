@@ -91,7 +91,7 @@ describe('TaskList grouped keyboard navigation', () => {
 
     fireEvent.keyDown(window, { key: 'ArrowDown', altKey: true });
     expect(onReorder).toHaveBeenCalledTimes(1);
-    expect(onReorder.mock.calls[0][0].map((t: Todo) => t.id)).toEqual([
+    expect(onReorder.mock.calls[0]?.[0].map((t: Todo) => t.id)).toEqual([
       'later-1',
       'today-2',
       'overdue-1',

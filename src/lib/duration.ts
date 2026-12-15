@@ -7,8 +7,11 @@ export function parseMinutes(value?: string): number {
   for (const match of str.matchAll(
     /(\d+(?:\.\d+)?)\s*(d|day|days|h|hr|hrs|hour|hours|m|min|mins|minute|minutes)/g
   )) {
-    const n = parseFloat(match[1]);
-    const unit = match[2][0];
+    const raw = match[1];
+    const unitStr = match[2];
+    if (!raw || !unitStr) continue;
+    const n = parseFloat(raw);
+    const unit = unitStr[0];
     total += Math.round(unit === 'd' ? n * 1440 : unit === 'h' ? n * 60 : n);
   }
   if (total === 0 && /^\d+(?:\.\d+)?$/.test(str)) total = Math.round(parseFloat(str));

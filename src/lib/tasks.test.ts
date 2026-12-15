@@ -74,7 +74,7 @@ describe('normalizeTodo', () => {
     expect(result?.subtasks).toHaveLength(2);
     expect(result?.subtasks?.[0]).toEqual({ id: 's1', title: 'Write docs', completed: true });
     expect(result?.subtasks?.[1]).toMatchObject({ title: 'Run tests', completed: false });
-    expect(result?.subtasks?.[1].id).toBeTruthy();
+    expect(result?.subtasks?.[1]?.id).toBeTruthy();
 
     expect(normalizeTodo({ title: 'Empty', subtasks: [{ title: '' }] })?.subtasks).toBeUndefined();
   });

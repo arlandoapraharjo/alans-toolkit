@@ -43,7 +43,7 @@ export function nextWeekdayISO(word: string): string | undefined {
 export function nextRecurrenceDate(dueDate: string | undefined, rule: RecurrenceRule): string {
   const today = todayISO();
   const baseISO = dueDate && dueDate > today ? dueDate : today;
-  const [y, m, d] = baseISO.split('-').map(Number);
+  const [y = 0, m = 1, d = 1] = baseISO.split('-').map(Number);
   const next = new Date(y, m - 1, d);
 
   if (rule === 'daily') {
@@ -70,7 +70,7 @@ export function isOverdue(iso?: string): boolean {
 }
 
 export function formatDue(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
+  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
   const due = Date.UTC(y, m - 1, d);
   const now = new Date();
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());

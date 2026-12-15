@@ -56,11 +56,11 @@ describe('CommandPalette', () => {
 
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(2);
-    expect(options[0].getAttribute('aria-selected')).toBe('true');
+    expect(options[0]?.getAttribute('aria-selected')).toBe('true');
 
     // Move to the matching task option ("Review settings copy") and press Enter
     fireEvent.keyDown(input, { key: 'ArrowDown' });
-    expect(options[1].getAttribute('aria-selected')).toBe('true');
+    expect(options[1]?.getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(input, { key: 'Enter' });
 
     expect(onClose).toHaveBeenCalledTimes(1);

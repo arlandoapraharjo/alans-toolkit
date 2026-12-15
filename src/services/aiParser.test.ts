@@ -65,17 +65,17 @@ describe('parseWithLocalHeuristics', () => {
   it('does not split hyphenated words', () => {
     const tasks = parseWithLocalHeuristics('follow-up email with the client');
     expect(tasks).toHaveLength(1);
-    expect(tasks[0].title).toBe('Follow-up email with the client');
+    expect(tasks[0]?.title).toBe('Follow-up email with the client');
   });
 
   it('does not corrupt "metadata:" titles', () => {
     const tasks = parseWithLocalHeuristics('Check metadata: owner field');
-    expect(tasks[0].title).toBe('Check metadata: owner field');
+    expect(tasks[0]?.title).toBe('Check metadata: owner field');
   });
 
   it('keeps data: and javascript: text intact', () => {
-    expect(parseWithLocalHeuristics('Read data: schema notes')[0].title).toContain('data:');
-    expect(parseWithLocalHeuristics('Explain javascript: basics briefly')[0].title).toContain(
+    expect(parseWithLocalHeuristics('Read data: schema notes')[0]?.title).toContain('data:');
+    expect(parseWithLocalHeuristics('Explain javascript: basics briefly')[0]?.title).toContain(
       'javascript:'
     );
   });
@@ -91,13 +91,13 @@ describe('parseWithLocalHeuristics', () => {
 
   it('extracts estimates, priority, and category without inventing an estimate', () => {
     const [task] = parseWithLocalHeuristics('Urgent fix the API bug 1h');
-    expect(task.estimatedTime).toBe('1h');
-    expect(task.priority).toBe('high');
-    expect(task.category).toBe('Urgent');
-    expect(task.title).not.toContain('1h');
+    expect(task?.estimatedTime).toBe('1h');
+    expect(task?.priority).toBe('high');
+    expect(task?.category).toBe('Urgent');
+    expect(task?.title).not.toContain('1h');
 
     const [noEst] = parseWithLocalHeuristics('Buy milk');
-    expect(noEst.estimatedTime).toBeUndefined();
+    expect(noEst?.estimatedTime).toBeUndefined();
   });
 
   it('ignores fragments of three characters or fewer', () => {
@@ -110,12 +110,12 @@ describe('parseWithLocalHeuristics', () => {
       // Monday 2026-03-02
       vi.setSystemTime(new Date(2026, 2, 2, 10, 0, 0));
 
-      expect(parseWithLocalHeuristics('Submit report today')[0].dueDate).toBe('2026-03-02');
-      expect(parseWithLocalHeuristics('Buy milk tomorrow')[0].dueDate).toBe('2026-03-03');
-      expect(parseWithLocalHeuristics('Kirim laporan besok')[0].dueDate).toBe('2026-03-03');
-      expect(parseWithLocalHeuristics('Meeting lusa')[0].dueDate).toBe('2026-03-04');
-      expect(parseWithLocalHeuristics('Deploy on Friday')[0].dueDate).toBe('2026-03-06');
-      expect(parseWithLocalHeuristics('Sync next Monday')[0].dueDate).toBe('2026-03-09');
+      expect(parseWithLocalHeuristics('Submit report today')[0]?.dueDate).toBe('2026-03-02');
+      expect(parseWithLocalHeuristics('Buy milk tomorrow')[0]?.dueDate).toBe('2026-03-03');
+      expect(parseWithLocalHeuristics('Kirim laporan besok')[0]?.dueDate).toBe('2026-03-03');
+      expect(parseWithLocalHeuristics('Meeting lusa')[0]?.dueDate).toBe('2026-03-04');
+      expect(parseWithLocalHeuristics('Deploy on Friday')[0]?.dueDate).toBe('2026-03-06');
+      expect(parseWithLocalHeuristics('Sync next Monday')[0]?.dueDate).toBe('2026-03-09');
     } finally {
       vi.useRealTimers();
     }
@@ -127,7 +127,7 @@ describe('parseTasksFromText', () => {
     const result = await parseTasksFromText('Buy milk');
     expect(result.source).toBe('local');
     expect(result.warning).toBeUndefined();
-    expect(result.tasks[0].title).toBe('Buy milk');
+    expect(result.tasks[0]?.title).toBe('Buy milk');
   });
 
   it('returns AI tasks and reports the AI source', async () => {
@@ -181,7 +181,7 @@ describe('parseTasksFromText', () => {
     expect(result.source).toBe('local');
     expect(result.warning).toContain('(401)');
     expect(result.warning).not.toContain('sk-secret');
-    expect(result.tasks[0].title).toBe('Buy milk');
+    expect(result.tasks[0]?.title).toBe('Buy milk');
   });
 
   it('sends the Claude browser-access header and forced tool call', async () => {
@@ -223,7 +223,7 @@ describe('parseTasksFromText', () => {
       dueDate: '2026-03-05',
       notes: 'from sprint',
     });
-    const [, init] = fetchMock.mock.calls[0];
+    const [, init] = fetchMock.mock.calls[0]!;
     expect(init.headers).toMatchObject({
       'anthropic-dangerous-direct-browser-access': 'true',
       'x-api-key': 'sk-ant-test',
@@ -250,7 +250,7 @@ describe('parseTasksFromText', () => {
     );
     vi.stubGlobal('fetch', geminiFetch);
     await parseTasksFromText('Gem task');
-    const geminiBody = JSON.parse(geminiFetch.mock.calls[0][1].body);
+    const geminiBody = JSON.parse(geminiFetch.mock.calls[0]?.[1].body);
     expect(geminiBody.generationConfig.responseSchema).toBeDefined();
 
     settings.mockReturnValue({
@@ -266,7 +266,7 @@ describe('parseTasksFromText', () => {
     );
     vi.stubGlobal('fetch', openaiFetch);
     await parseTasksFromText('OAI task');
-    const openaiBody = JSON.parse(openaiFetch.mock.calls[0][1].body);
+    const openaiBody = JSON.parse(openaiFetch.mock.calls[0]?.[1].body);
     expect(openaiBody.response_format).toMatchObject({
       type: 'json_schema',
       json_schema: { strict: true },
@@ -305,7 +305,7 @@ describe('parseTasksFromText', () => {
     const result = await parseTasksFromText('Tasks');
     expect(result.source).toBe('ai');
     expect(result.tasks.map(t => t.title)).toEqual(['High task', 'Low task']);
-    expect(result.tasks[0].category).toBe('Work');
+    expect(result.tasks[0]?.category).toBe('Work');
   });
 
   it('validates AI due dates and sanitizes notes', async () => {
@@ -329,11 +329,11 @@ describe('parseTasksFromText', () => {
 
     const result = await parseTasksFromText('tasks');
     const byTitle = Object.fromEntries(result.tasks.map(t => [t.title, t]));
-    expect(byTitle.Ship.dueDate).toBeUndefined();
-    expect(byTitle.Ship.notes).toBe('context');
-    expect(byTitle.Call.dueDate).toBeUndefined();
-    expect(byTitle.Call.notes).toBeUndefined();
-    expect(byTitle.Pay.dueDate).toBe('2026-03-01');
+    expect(byTitle.Ship?.dueDate).toBeUndefined();
+    expect(byTitle.Ship?.notes).toBe('context');
+    expect(byTitle.Call?.dueDate).toBeUndefined();
+    expect(byTitle.Call?.notes).toBeUndefined();
+    expect(byTitle.Pay?.dueDate).toBe('2026-03-01');
   });
 
   it('caps AI-returned tasks at 50 items', async () => {
@@ -371,7 +371,7 @@ describe('parseTasksFromText', () => {
     const result = await parseTasksFromText('Buy milk');
     expect(result.source).toBe('local');
     expect(result.warning).toBeDefined();
-    expect(result.tasks[0].title).toBe('Buy milk');
+    expect(result.tasks[0]?.title).toBe('Buy milk');
   });
 
   it('falls back with a warning on network failure', async () => {
@@ -481,7 +481,7 @@ describe('parseTasksFromText', () => {
       const result = await promise;
       expect(result.source).toBe('local');
       expect(result.warning).toContain('timed out');
-      expect(result.tasks[0].title).toBe('Buy milk');
+      expect(result.tasks[0]?.title).toBe('Buy milk');
     } finally {
       vi.useRealTimers();
     }

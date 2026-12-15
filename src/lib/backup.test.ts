@@ -30,7 +30,7 @@ describe('parseBackup', () => {
   it('ignores malformed entries but keeps valid ones', () => {
     const result = parseBackup(JSON.stringify([{ title: 'Keep me' }, { title: '' }, null]));
     expect(result).toHaveLength(1);
-    expect(result[0].title).toBe('Keep me');
+    expect(result[0]?.title).toBe('Keep me');
   });
 
   it('caps imports at 5000 tasks', () => {

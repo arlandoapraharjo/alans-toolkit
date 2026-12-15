@@ -60,7 +60,7 @@ export function TaskList({
       }
       const groupIds = new Set(items.map(t => t.id));
       let cursor = 0;
-      onReorder(todos.map(t => (groupIds.has(t.id) ? nextGroup[cursor++] : t)));
+      onReorder(todos.map(t => (groupIds.has(t.id) ? (nextGroup[cursor++] ?? t) : t)));
     },
     [todos, onReorder]
   );
@@ -83,10 +83,13 @@ export function TaskList({
         const activeGroup = groups?.find(g => g.todos.some(t => t.id === current.id))?.todos ?? todos;
         const gIndex = activeGroup.findIndex(t => t.id === current.id);
         const targetIndex = gIndex + delta;
-        if (targetIndex < 0 || targetIndex >= activeGroup.length) return;
+        const itemA = activeGroup[gIndex];
+        const itemB = activeGroup[targetIndex];
+        if (!itemA || !itemB) return;
         e.preventDefault();
         const nextGroup = [...activeGroup];
-        [nextGroup[gIndex], nextGroup[targetIndex]] = [nextGroup[targetIndex], nextGroup[gIndex]];
+        nextGroup[gIndex] = itemB;
+        nextGroup[targetIndex] = itemA;
         applyGroupReorder(activeGroup, nextGroup);
         requestAnimationFrame(() => {
           document.getElementById(`task-${current.id}`)?.scrollIntoView({ block: 'nearest' });
