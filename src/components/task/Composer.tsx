@@ -107,6 +107,8 @@ export function Composer({
       estimatedTime: quick.estimatedTime ?? (estimate || undefined),
     });
     setTitle('');
+    setPriority('medium');
+    setCategory('General');
     setDueDate('');
     setEstimate('');
     setRecurrence('');

@@ -38,6 +38,18 @@ describe('Composer', () => {
       dueDate: '2026-06-16',
       estimatedTime: '30m',
     });
+
+    // Submitting a plain task afterwards should use reset defaults (General / medium)
+    fireEvent.change(input, { target: { value: 'Follow up' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(onAdd).toHaveBeenLastCalledWith({
+      title: 'Follow up',
+      category: 'General',
+      priority: 'medium',
+      dueDate: undefined,
+      recurrence: undefined,
+      estimatedTime: undefined,
+    });
   });
 
   it('adds only checked rows from the editable brain-dump preview', async () => {
