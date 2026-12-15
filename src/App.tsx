@@ -279,8 +279,18 @@ export default function App() {
         />
 
         {storageError && (
-          <div role="alert" className="border-b border-danger/30 bg-danger/10 px-4 py-1.5 text-xs text-danger">
-            {storageError}
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 border-b border-danger/30 bg-danger/10 px-4 py-1.5 text-xs text-danger"
+          >
+            <span>{storageError}</span>
+            <button
+              type="button"
+              onClick={() => exportTodos(todos)}
+              className="shrink-0 rounded border border-danger/40 bg-bg px-2 py-0.5 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
+            >
+              Export JSON
+            </button>
           </div>
         )}
 
