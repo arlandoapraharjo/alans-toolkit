@@ -46,6 +46,13 @@ export function TopBar({
             type="search"
             value={query}
             onChange={e => onQueryChange(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Escape' && query) {
+                e.preventDefault();
+                onQueryChange('');
+                e.currentTarget.blur();
+              }
+            }}
             placeholder="Search"
             aria-label="Search tasks"
             className="h-7 w-32 rounded-md border border-border bg-bg pl-7 pr-6 text-xs text-fg placeholder:text-subtle transition-[width] focus:w-48 sm:w-40 sm:focus:w-60 [&::-webkit-search-cancel-button]:hidden"
