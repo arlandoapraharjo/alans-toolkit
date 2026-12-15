@@ -1,0 +1,407 @@
+import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { Ban, Check, Loader2, RotateCcw, Trash2, Upload, X } from 'lucide-react';
+import { ASCII_PRESETS } from '../../lib/asciiGallery';
+import { importAsciiFile } from '../../lib/asciiImport';
+import { DEFAULT_ASCII_SETTINGS } from '../../lib/asciiStorage';
+import type { AsciiBgMode, AsciiColorMode, AsciiSettings, ImportedAsciiItem } from '../../types/ascii';
+import { cn } from '../../lib/utils';
+import { Dialog } from '../ui/Dialog';
+import { AsciiCanvas } from './AsciiCanvas';
+
+interface AsciiGalleryDialogProps {
+  open: boolean;
+  onClose: () => void;
+  settings: AsciiSettings;
+  onChangeSettings: (next: AsciiSettings) => void;
+  importedItems: ImportedAsciiItem[];
+  onImportItem: (item: ImportedAsciiItem) => Promise<void>;
+  onDeleteItem: (id: string) => Promise<void>;
+}
+
+const INK_SWATCHES = ['#8b87ff', '#3fb950', '#58a6ff', '#ff7b47', '#ececef'];
+const BG_SWATCHES = ['#0f0f11', '#07131e', '#051108', '#160b07', '#f5f3ee'];
+
+export function AsciiGalleryDialog({
+  open,
+  onClose,
+  settings,
+  onChangeSettings,
+  importedItems,
+  onImportItem,
+  onDeleteItem,
+}: AsciiGalleryDialogProps) {
+  const titleId = useId();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const activeImported = importedItems.find(i => i.id === settings.activeId);
+  const hasOriginalColors = Boolean(activeImported?.frameColors?.length);
+
+  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImporting(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const item = await importAsciiFile(file);
+      await onImportItem(item);
+      onChangeSettings({
+        ...settings,
+        activeId: item.id,
+        colorMode: item.frameColors?.length ? 'original' : 'auto',
+      });
+      setNotice(`Imported "${item.name}" (${item.frames.length} ${item.frames.length === 1 ? 'frame' : 'frames'}).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not import that file.');
+    } finally {
+      setImporting(false);
+      e.target.value = '';
+    }
+  }
+
+  function selectPreset(id: string) {
+    const nextColorMode =
+      settings.colorMode === 'original' ? 'auto' : settings.colorMode;
+    onChangeSettings({ ...settings, activeId: id, colorMode: nextColorMode });
+  }
+
+  function selectImported(item: ImportedAsciiItem) {
+    onChangeSettings({
+      ...settings,
+      activeId: item.id,
+      colorMode:
+        settings.colorMode === 'original' && !item.frameColors?.length
+          ? 'auto'
+          : settings.colorMode,
+    });
+  }
+
+  const colorModes: { id: AsciiColorMode; label: string; disabled?: boolean }[] = [
+    { id: 'auto', label: 'Auto' },
+    { id: 'custom', label: 'Custom' },
+    { id: 'original', label: 'GIF colors', disabled: !hasOriginalColors },
+  ];
+
+  const bgModes: { id: AsciiBgMode; label: string }[] = [
+    { id: 'theme', label: 'Theme' },
+    { id: 'adapt', label: 'Adapt to art' },
+    { id: 'custom', label: 'Custom' },
+  ];
+
+  return (
+    <Dialog open={open} onClose={onClose} labelledBy={titleId} className="max-w-2xl">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <div>
+          <h2 id={titleId} className="text-sm font-semibold text-fg">
+            ASCII Gallery
+          </h2>
+          <p className="text-[11px] text-muted">
+            Pick an ambient ASCII backdrop or import a GIF, video, or text animation locally.
+          </p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".gif,.mp4,.webm,.mov,.m4v,.png,.jpg,.jpeg,.webp,.txt,.json,.cast"
+            onChange={e => void handleFileChange(e)}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={importing}
+            onClick={() => fileRef.current?.click()}
+            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-accent px-2.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+          >
+            {importing ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
+            ) : (
+              <Upload className="h-3.5 w-3.5" strokeWidth={2} />
+            )}
+            {importing ? 'Converting…' : 'Import GIF / Video'}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close ASCII gallery"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+          >
+            <X className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        </div>
+      </div>
+
+      <div className="max-h-[44vh] space-y-3 overflow-y-auto p-4">
+        {error && (
+          <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-xs text-danger">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="rounded-md border border-success/30 bg-success/10 px-2.5 py-1.5 text-xs text-success">
+            {notice}
+          </p>
+        )}
+
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => selectPreset('off')}
+            aria-pressed={settings.activeId === 'off'}
+            className={cn(
+              'group relative flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
+              settings.activeId === 'off'
+                ? 'border-accent ring-1 ring-accent'
+                : 'border-border hover:border-border-strong'
+            )}
+          >
+            <div className="flex h-20 w-full items-center justify-center bg-panel text-subtle">
+              <Ban className="h-5 w-5" strokeWidth={1.5} />
+            </div>
+            <div className="flex items-center justify-between gap-1 bg-surface px-2.5 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-fg">Off</p>
+                <p className="truncate text-[10px] text-muted">Clean workspace</p>
+              </div>
+              {settings.activeId === 'off' && <Check className="h-3.5 w-3.5 shrink-0 text-accent" />}
+            </div>
+          </button>
+
+          {importedItems.map(item => {
+            const active = settings.activeId === item.id;
+            return (
+              <div
+                key={item.id}
+                className={cn(
+                  'group relative flex flex-col overflow-hidden rounded-lg border transition-colors',
+                  active
+                    ? 'border-accent ring-1 ring-accent'
+                    : 'border-border hover:border-border-strong'
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => selectImported(item)}
+                  aria-pressed={active}
+                  className="flex flex-1 flex-col text-left"
+                >
+                  <div
+                    className="relative h-20 w-full overflow-hidden"
+                    style={{ backgroundColor: item.suggestedBg }}
+                  >
+                    <AsciiCanvas
+                      imported={item}
+                      inkColor={item.suggestedInk}
+                      useOriginalColors={Boolean(item.frameColors?.length)}
+                      fontSize={5}
+                      paused={!open}
+                      className="h-full w-full"
+                    />
+                    <span className="absolute left-1.5 top-1.5 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[9px] uppercase text-white">
+                      {item.sourceType}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-1 bg-surface px-2.5 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-fg">{item.name}</p>
+                      <p className="truncate text-[10px] text-muted">
+                        {item.frames.length} {item.frames.length === 1 ? 'frame' : 'frames'}
+                      </p>
+                    </div>
+                    {active && <Check className="h-3.5 w-3.5 shrink-0 text-accent" />}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Delete ${item.name}`}
+                  onClick={() => void onDeleteItem(item.id)}
+                  className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded bg-black/60 text-white/80 opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 focus-visible:opacity-100"
+                >
+                  <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+                </button>
+              </div>
+            );
+          })}
+
+          {ASCII_PRESETS.map(preset => {
+            const active = settings.activeId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => selectPreset(preset.id)}
+                aria-pressed={active}
+                className={cn(
+                  'group relative flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
+                  active
+                    ? 'border-accent ring-1 ring-accent'
+                    : 'border-border hover:border-border-strong'
+                )}
+              >
+                <div
+                  className="relative h-20 w-full overflow-hidden"
+                  style={{ backgroundColor: preset.suggestedBg }}
+                >
+                  <AsciiCanvas
+                    presetId={preset.id}
+                    inkColor={preset.suggestedInk}
+                    fontSize={5}
+                    paused={!open}
+                    className="h-full w-full"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-1 bg-surface px-2.5 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-medium text-fg">{preset.name}</p>
+                    <p className="truncate text-[10px] text-muted">{preset.tagline}</p>
+                  </div>
+                  {active && <Check className="h-3.5 w-3.5 shrink-0 text-accent" />}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-3 border-t border-border bg-panel px-4 py-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-medium text-muted">ASCII color</span>
+            <div className="flex flex-wrap items-center gap-1">
+              {colorModes.map(m => (
+                <button
+                  key={m.id}
+                  type="button"
+                  disabled={m.disabled}
+                  onClick={() => onChangeSettings({ ...settings, colorMode: m.id })}
+                  className={cn(
+                    'h-6 rounded-md border px-2 text-[11px] transition-colors disabled:opacity-40',
+                    settings.colorMode === m.id
+                      ? 'border-accent bg-accent/15 text-fg'
+                      : 'border-border bg-surface text-muted hover:text-fg'
+                  )}
+                >
+                  {m.label}
+                </button>
+              ))}
+              {settings.colorMode === 'custom' && (
+                <div className="flex items-center gap-1 pl-1">
+                  <input
+                    type="color"
+                    aria-label="Custom ASCII color"
+                    value={settings.customInk}
+                    onChange={e => onChangeSettings({ ...settings, customInk: e.target.value })}
+                    className="h-6 w-6 cursor-pointer rounded border border-border bg-transparent p-0"
+                  />
+                  {INK_SWATCHES.map(hex => (
+                    <button
+                      key={hex}
+                      type="button"
+                      aria-label={`ASCII color ${hex}`}
+                      onClick={() => onChangeSettings({ ...settings, customInk: hex })}
+                      style={{ backgroundColor: hex }}
+                      className="h-4 w-4 rounded-sm border border-border-strong"
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="text-[11px] font-medium text-muted">Background color</span>
+            <div className="flex flex-wrap items-center gap-1">
+              {bgModes.map(m => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onChangeSettings({ ...settings, bgMode: m.id })}
+                  className={cn(
+                    'h-6 rounded-md border px-2 text-[11px] transition-colors',
+                    settings.bgMode === m.id
+                      ? 'border-accent bg-accent/15 text-fg'
+                      : 'border-border bg-surface text-muted hover:text-fg'
+                  )}
+                >
+                  {m.label}
+                </button>
+              ))}
+              {settings.bgMode === 'custom' && (
+                <div className="flex items-center gap-1 pl-1">
+                  <input
+                    type="color"
+                    aria-label="Custom background color"
+                    value={settings.customBg}
+                    onChange={e => onChangeSettings({ ...settings, customBg: e.target.value })}
+                    className="h-6 w-6 cursor-pointer rounded border border-border bg-transparent p-0"
+                  />
+                  {BG_SWATCHES.map(hex => (
+                    <button
+                      key={hex}
+                      type="button"
+                      aria-label={`Background color ${hex}`}
+                      onClick={() => onChangeSettings({ ...settings, customBg: hex })}
+                      style={{ backgroundColor: hex }}
+                      className="h-4 w-4 rounded-sm border border-border-strong"
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 pt-0.5">
+          <label className="flex flex-1 items-center gap-2 text-[11px] text-muted">
+            <span className="w-12 shrink-0">Opacity</span>
+            <input
+              type="range"
+              min={8}
+              max={85}
+              value={Math.round(settings.opacity * 100)}
+              aria-label="ASCII opacity"
+              onChange={e =>
+                onChangeSettings({ ...settings, opacity: Number(e.target.value) / 100 })
+              }
+              className="h-1.5 flex-1 accent-[var(--accent)]"
+            />
+            <span className="w-8 text-right font-mono tabular-nums">
+              {Math.round(settings.opacity * 100)}%
+            </span>
+          </label>
+
+          <label className="flex flex-1 items-center gap-2 text-[11px] text-muted">
+            <span className="w-10 shrink-0">Speed</span>
+            <input
+              type="range"
+              min={25}
+              max={250}
+              step={25}
+              value={Math.round(settings.speed * 100)}
+              aria-label="ASCII speed"
+              onChange={e =>
+                onChangeSettings({ ...settings, speed: Number(e.target.value) / 100 })
+              }
+              className="h-1.5 flex-1 accent-[var(--accent)]"
+            />
+            <span className="w-9 text-right font-mono tabular-nums">
+              {settings.speed.toFixed(2).replace(/\.00$/, '')}x
+            </span>
+          </label>
+
+          <button
+            type="button"
+            onClick={() => onChangeSettings(DEFAULT_ASCII_SETTINGS)}
+            className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-surface px-2 text-[11px] text-muted transition-colors hover:text-fg"
+          >
+            <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
+            Reset
+          </button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

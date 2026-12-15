@@ -2,27 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import {
-  BookOpen,
-  Briefcase,
   CalendarDays,
   Check,
   CheckCircle2,
-  Code2,
-  Flame,
   Folder,
   Inbox,
   ListTodo,
   MoonStar,
-  Palette,
   Pencil,
   Plus,
   Settings,
-  Star,
   Sun,
   SunMedium,
   Trash2,
-  User,
 } from 'lucide-react';
+import {
+  COLLECTION_ICON_ORDER,
+  COLLECTION_ICONS,
+  suggestCollectionIcon,
+} from '../../lib/collectionIcons';
 import { DEFAULT_COLLECTIONS } from '../../lib/tasks';
 import type { ViewCounts } from '../../lib/nav';
 import type { CollectionIcon, CollectionItem, View } from '../../types/todo';
@@ -41,28 +39,6 @@ interface SidebarProps {
   onToggleTheme: () => void;
   onOpenSettings: () => void;
 }
-
-export const COLLECTION_ICONS: Record<CollectionIcon, LucideIcon> = {
-  folder: Folder,
-  briefcase: Briefcase,
-  user: User,
-  palette: Palette,
-  flame: Flame,
-  code: Code2,
-  book: BookOpen,
-  star: Star,
-};
-
-const ICON_ORDER: CollectionIcon[] = [
-  'folder',
-  'briefcase',
-  'user',
-  'palette',
-  'flame',
-  'code',
-  'book',
-  'star',
-];
 
 const SMART_LISTS: { view: View; label: string; icon: LucideIcon }[] = [
   { view: 'inbox', label: 'Inbox', icon: Inbox },
@@ -141,6 +117,7 @@ export function Sidebar({
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [newIcon, setNewIcon] = useState<CollectionIcon>('folder');
+  const [manualIcon, setManualIcon] = useState(false);
   const [editingName, setEditingName] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const createInputRef = useRef<HTMLInputElement>(null);
@@ -169,6 +146,7 @@ export function Sidebar({
     if (onAddCollection?.(newName, newIcon)) {
       setNewName('');
       setNewIcon('folder');
+      setManualIcon(false);
       setCreating(false);
     }
   }
@@ -216,6 +194,8 @@ export function Sidebar({
               onClick={() => {
                 setCreating(v => !v);
                 setNewName('');
+                setNewIcon('folder');
+                setManualIcon(false);
               }}
               aria-label="New collection"
               className="flex h-5 w-5 items-center justify-center rounded text-subtle transition-colors hover:bg-surface-hover hover:text-fg"
@@ -230,11 +210,15 @@ export function Sidebar({
             <button
               type="button"
               aria-label={`Collection icon: ${newIcon}`}
-              onClick={() =>
+              title="Click to change icon"
+              onClick={() => {
+                setManualIcon(true);
                 setNewIcon(
-                  ICON_ORDER[(ICON_ORDER.indexOf(newIcon) + 1) % ICON_ORDER.length] ?? 'folder'
-                )
-              }
+                  COLLECTION_ICON_ORDER[
+                    (COLLECTION_ICON_ORDER.indexOf(newIcon) + 1) % COLLECTION_ICON_ORDER.length
+                  ] ?? 'folder'
+                );
+              }}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-bg text-muted hover:text-fg"
             >
               {(() => {
@@ -249,7 +233,11 @@ export function Sidebar({
               maxLength={32}
               placeholder="Collection…"
               aria-label="New collection name"
-              onChange={e => setNewName(e.target.value)}
+              onChange={e => {
+                const next = e.target.value;
+                setNewName(next);
+                if (!manualIcon) setNewIcon(suggestCollectionIcon(next));
+              }}
               onKeyDown={e => {
                 if (e.key === 'Enter') {
                   e.preventDefault();

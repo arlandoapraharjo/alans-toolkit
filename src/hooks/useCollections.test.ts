@@ -71,4 +71,18 @@ describe('useCollections', () => {
 
     expect(result.current.collections.map(c => c.name)).toEqual(['Synced', 'General']);
   });
+
+  it('updates auto-matched icons on rename while keeping custom icons', () => {
+    const { result } = renderHook(() => useCollections());
+
+    act(() => {
+      result.current.addCollection('Misc', 'folder');
+      result.current.addCollection('Custom', 'star');
+      result.current.renameCollection('Misc', 'Bucket list');
+      result.current.renameCollection('Custom', 'Ideas');
+    });
+
+    expect(result.current.collections.find(c => c.name === 'Bucket list')?.icon).toBe('bucket');
+    expect(result.current.collections.find(c => c.name === 'Ideas')?.icon).toBe('star');
+  });
 });

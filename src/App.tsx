@@ -10,10 +10,21 @@ import { Composer } from './components/task/Composer';
 import { TaskList } from './components/task/TaskList';
 import { CommandPalette } from './components/CommandPalette';
 import { SettingsDialog, type ThemeMode } from './components/SettingsDialog';
+import { AsciiCanvas } from './components/ascii/AsciiCanvas';
+import { AsciiGalleryDialog } from './components/ascii/AsciiGalleryDialog';
 import { Toast } from './components/ui/Toast';
 import { countViews, sortTodos, viewTitle, viewTodos, type SortMode } from './lib/nav';
 import { formatMinutes, sumMinutes } from './lib/duration';
 import { exportTodos } from './lib/backup';
+import { resolveAsciiAppearance } from './lib/asciiGallery';
+import {
+  deleteImportedAsciiItem,
+  loadAsciiSettings,
+  loadImportedAsciiItems,
+  saveAsciiSettings,
+  saveImportedAsciiItem,
+} from './lib/asciiStorage';
+import type { AsciiSettings, ImportedAsciiItem } from './types/ascii';
 import type { CollectionItem, Todo, View } from './types/todo';
 
 function readThemeMode(): ThemeMode {
@@ -100,6 +111,50 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const [asciiSettings, setAsciiSettings] = useState<AsciiSettings>(loadAsciiSettings);
+  const [importedAscii, setImportedAscii] = useState<ImportedAsciiItem[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    void loadImportedAsciiItems().then(items => {
+      if (alive) setImportedAscii(items);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const updateAsciiSettings = useCallback((next: AsciiSettings) => {
+    setAsciiSettings(next);
+    saveAsciiSettings(next);
+  }, []);
+
+  const handleImportAscii = useCallback(async (item: ImportedAsciiItem) => {
+    await saveImportedAsciiItem(item);
+    setImportedAscii(prev => [item, ...prev.filter(i => i.id !== item.id)]);
+  }, []);
+
+  const handleDeleteAscii = useCallback(
+    async (id: string) => {
+      await deleteImportedAsciiItem(id);
+      setImportedAscii(prev => prev.filter(i => i.id !== id));
+      if (asciiSettings.activeId === id) {
+        updateAsciiSettings({ ...asciiSettings, activeId: 'starfield', colorMode: 'auto' });
+      }
+    },
+    [asciiSettings, updateAsciiSettings]
+  );
+
+  const activeImportedAscii = useMemo(
+    () => importedAscii.find(i => i.id === asciiSettings.activeId),
+    [importedAscii, asciiSettings.activeId]
+  );
+
+  const asciiAppearance = useMemo(
+    () => resolveAsciiAppearance(asciiSettings, importedAscii),
+    [asciiSettings, importedAscii]
+  );
 
   const composerRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -323,6 +378,7 @@ export default function App() {
           onQueryChange={setQuery}
           onOpenPalette={() => setPaletteOpen(true)}
           onOpenSidebar={() => setSidebarOpen(true)}
+          onOpenGallery={() => setGalleryOpen(true)}
           searchRef={searchRef}
         />
 
@@ -342,50 +398,66 @@ export default function App() {
           </div>
         )}
 
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[720px] px-5 py-8 sm:px-8">
-            <PageHeader
-              title={viewTitle(view)}
-              meta={meta}
-              percent={percent}
-              sort={sort}
-              onSortChange={setSort}
-            />
+        <div
+          className="relative min-h-0 flex-1 overflow-hidden transition-colors duration-300"
+          style={asciiAppearance.workspaceStyle}
+        >
+          <AsciiCanvas
+            presetId={activeImportedAscii ? undefined : asciiSettings.activeId}
+            imported={activeImportedAscii}
+            inkColor={asciiAppearance.inkColor}
+            useOriginalColors={asciiAppearance.useOriginalColors}
+            speed={asciiSettings.speed}
+            opacity={asciiSettings.opacity}
+            paused={galleryOpen}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          />
 
-            <div className="mt-5">
-              <Composer
-                categories={categoryNames}
-                onAdd={addTodo}
-                onAddBatch={addBatch}
-                onOpenSettings={() => setSettingsOpen(true)}
-                inputRef={composerRef}
-              />
-            </div>
-
-            <div className="mt-6">
-              <TaskList
-                todos={visible}
-                categories={categoryNames}
-                view={view}
-                query={query}
+          <main className="relative z-10 h-full overflow-y-auto">
+            <div className="mx-auto w-full max-w-[720px] px-5 py-8 sm:px-8">
+              <PageHeader
+                title={viewTitle(view)}
+                meta={meta}
+                percent={percent}
                 sort={sort}
-                todayCleared={todayCleared}
-                selectedId={activeSelectedId}
-                openId={activeOpenId}
-                onSelect={setSelectedId}
-                onOpen={setOpenId}
-                onToggle={toggleTodo}
-                onDelete={deleteTodo}
-                onChange={updateTodo}
-                onReorder={reorderTodos}
-                onNavigate={navigate}
-                onFocusComposer={focusComposer}
-                onClearSearch={() => setQuery('')}
-                onLoadSamples={todos.length === 0 ? loadSamples : undefined}
+                onSortChange={setSort}
               />
+
+              <div className="mt-5">
+                <Composer
+                  categories={categoryNames}
+                  onAdd={addTodo}
+                  onAddBatch={addBatch}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                  inputRef={composerRef}
+                />
+              </div>
+
+              <div className="mt-6">
+                <TaskList
+                  todos={visible}
+                  categories={categoryNames}
+                  view={view}
+                  query={query}
+                  sort={sort}
+                  todayCleared={todayCleared}
+                  selectedId={activeSelectedId}
+                  openId={activeOpenId}
+                  onSelect={setSelectedId}
+                  onOpen={setOpenId}
+                  onToggle={toggleTodo}
+                  onDelete={deleteTodo}
+                  onChange={updateTodo}
+                  onReorder={reorderTodos}
+                  onNavigate={navigate}
+                  onFocusComposer={focusComposer}
+                  onClearSearch={() => setQuery('')}
+                  onLoadSamples={todos.length === 0 ? loadSamples : undefined}
+                />
+              </div>
             </div>
-          </div>
-        </main>
+          </main>
+        </div>
       </div>
 
       <AnimatePresence mode="wait">
@@ -404,8 +476,21 @@ export default function App() {
           onNewTask={focusComposer}
           onToggleTheme={toggleTheme}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenGallery={() => setGalleryOpen(true)}
           onExport={() => exportTodos(todos)}
           onClearCompleted={clearCompleted}
+        />
+      )}
+
+      {galleryOpen && (
+        <AsciiGalleryDialog
+          open
+          onClose={() => setGalleryOpen(false)}
+          settings={asciiSettings}
+          onChangeSettings={updateAsciiSettings}
+          importedItems={importedAscii}
+          onImportItem={handleImportAscii}
+          onDeleteItem={handleDeleteAscii}
         />
       )}
 

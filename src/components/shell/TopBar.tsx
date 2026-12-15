@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Command, Menu, Search, X } from 'lucide-react';
+import { Command, Menu, Search, Sparkles, X } from 'lucide-react';
 
 interface TopBarProps {
   title: string;
@@ -7,6 +7,7 @@ interface TopBarProps {
   onQueryChange: (query: string) => void;
   onOpenPalette: () => void;
   onOpenSidebar: () => void;
+  onOpenGallery?: () => void;
   searchRef: RefObject<HTMLInputElement | null>;
 }
 
@@ -16,6 +17,7 @@ export function TopBar({
   onQueryChange,
   onOpenPalette,
   onOpenSidebar,
+  onOpenGallery,
   searchRef,
 }: TopBarProps) {
   return (
@@ -68,6 +70,18 @@ export function TopBar({
             </button>
           )}
         </div>
+
+        {onOpenGallery && (
+          <button
+            type="button"
+            onClick={onOpenGallery}
+            aria-label="Open ASCII gallery"
+            className="flex h-7 items-center gap-1.5 rounded-md border border-border px-2 text-[11px] text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+          >
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span className="hidden sm:inline">ASCII</span>
+          </button>
+        )}
 
         <button
           type="button"

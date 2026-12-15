@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   Settings,
+  Sparkles,
   Sun,
   SunMedium,
   Trash2,
@@ -19,7 +20,7 @@ import {
 import { DEFAULT_COLLECTIONS } from '../lib/tasks';
 import type { CollectionItem, Todo, View } from '../types/todo';
 import { cn } from '../lib/utils';
-import { COLLECTION_ICONS } from './shell/Sidebar';
+import { COLLECTION_ICONS } from '../lib/collectionIcons';
 import { Dialog } from './ui/Dialog';
 
 interface CommandPaletteProps {
@@ -33,6 +34,7 @@ interface CommandPaletteProps {
   onNewTask: () => void;
   onToggleTheme: () => void;
   onOpenSettings: () => void;
+  onOpenGallery?: () => void;
   onExport: () => void;
   onClearCompleted: () => void;
 }
@@ -65,6 +67,7 @@ export function CommandPalette({
   onNewTask,
   onToggleTheme,
   onOpenSettings,
+  onOpenGallery,
   onExport,
   onClearCompleted,
 }: CommandPaletteProps) {
@@ -98,6 +101,17 @@ export function CommandPalette({
       run: () => onNavigate(`category:${col.name}`),
     })),
     { id: 'new', group: 'Actions', label: 'New task', icon: Plus, hint: 'n', run: onNewTask },
+    ...(onOpenGallery
+      ? [
+          {
+            id: 'ascii-gallery',
+            group: 'Actions',
+            label: 'ASCII Art Gallery',
+            icon: Sparkles,
+            run: onOpenGallery,
+          },
+        ]
+      : []),
     {
       id: 'settings',
       group: 'Actions',

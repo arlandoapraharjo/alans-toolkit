@@ -12,7 +12,25 @@ export type CollectionIcon =
   | 'flame'
   | 'code'
   | 'book'
-  | 'star';
+  | 'star'
+  | 'bucket'
+  | 'lightbulb'
+  | 'cart'
+  | 'heart'
+  | 'dumbbell'
+  | 'plane'
+  | 'wallet'
+  | 'home'
+  | 'utensils'
+  | 'music'
+  | 'film'
+  | 'gamepad'
+  | 'graduation'
+  | 'rocket'
+  | 'target'
+  | 'gift'
+  | 'wrench'
+  | 'coffee';
 
 export interface CollectionItem {
   name: string;

@@ -90,4 +90,39 @@ describe('Composer', () => {
       expect.objectContaining({ title: 'First task', priority: 'high', category: 'Work' }),
     ]);
   });
+
+  it('collapses metadata row when clicking or tabbing outside', async () => {
+    vi.useRealTimers();
+    render(
+      <div>
+        <Composer
+          onAdd={vi.fn()}
+          onAddBatch={vi.fn()}
+          onOpenSettings={vi.fn()}
+          inputRef={createRef()}
+        />
+        <button type="button">Outside</button>
+      </div>
+    );
+
+    expect(screen.queryByRole('button', { name: 'Collection' })).toBeNull();
+
+    const input = screen.getByLabelText('New task title');
+    fireEvent.focus(input);
+    expect(screen.getByRole('button', { name: 'Collection' })).toBeTruthy();
+
+    // Clicking outside collapses the metadata row when no draft values are set
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Collection' })).toBeNull();
+    });
+
+    // Moving focus outside via keyboard also collapses it
+    fireEvent.focus(input);
+    expect(screen.getByRole('button', { name: 'Collection' })).toBeTruthy();
+    fireEvent.blur(input, { relatedTarget: screen.getByRole('button', { name: 'Outside' }) });
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Collection' })).toBeNull();
+    });
+  });
 });

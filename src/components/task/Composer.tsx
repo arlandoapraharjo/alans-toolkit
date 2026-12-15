@@ -65,12 +65,24 @@ export function Composer({
   const [parsed, setParsed] = useState<PreviewRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (notesOpen) notesRef.current?.focus();
   }, [notesOpen]);
+
+  useEffect(() => {
+    if (!focused) return;
+    const onDocPointer = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) {
+        setFocused(false);
+      }
+    };
+    document.addEventListener('pointerdown', onDocPointer);
+    return () => document.removeEventListener('pointerdown', onDocPointer);
+  }, [focused]);
 
   const quick = parseQuickAdd(title, categories);
 
@@ -174,8 +186,14 @@ export function Composer({
 
   return (
     <div
+      ref={rootRef}
       className="group rounded-lg border border-border bg-surface transition-colors focus-within:border-border-strong"
       onFocus={() => setFocused(true)}
+      onBlur={e => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) {
+          setFocused(false);
+        }
+      }}
     >
       <form onSubmit={submit} className="flex items-center gap-2 px-3">
         <Plus

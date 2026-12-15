@@ -1,19 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CollectionIcon, CollectionItem } from '../types/todo';
 import { DEFAULT_COLLECTIONS } from '../lib/tasks';
+import { COLLECTION_ICON_ORDER, suggestCollectionIcon } from '../lib/collectionIcons';
 
 const COLLECTIONS_KEY = 'oc.collections.v1';
-
-const VALID_ICONS: CollectionIcon[] = [
-  'folder',
-  'briefcase',
-  'user',
-  'palette',
-  'flame',
-  'code',
-  'book',
-  'star',
-];
 
 function parseCollections(raw: string | null): CollectionItem[] | null {
   if (!raw) return null;
@@ -26,7 +16,7 @@ function parseCollections(raw: string | null): CollectionItem[] | null {
         const obj = item as Record<string, unknown>;
         const name = typeof obj.name === 'string' ? obj.name.slice(0, 32).trim() : '';
         if (!name) return null;
-        const icon = VALID_ICONS.find(i => i === obj.icon) ?? 'folder';
+        const icon = COLLECTION_ICON_ORDER.find(i => i === obj.icon) ?? 'folder';
         return { name, icon };
       })
       .filter((c): c is CollectionItem => c !== null);
@@ -105,7 +95,16 @@ export function useCollections() {
       ) {
         return false;
       }
-      persist(current.map(c => (c.name === oldName ? { ...c, name: newName } : c)));
+      persist(
+        current.map(c => {
+          if (c.name !== oldName) return c;
+          const keepCustomIcon = c.icon !== 'folder' && c.icon !== suggestCollectionIcon(c.name);
+          return {
+            name: newName,
+            icon: keepCustomIcon ? c.icon : suggestCollectionIcon(newName),
+          };
+        })
+      );
       return true;
     },
     [persist]
