@@ -1,12 +1,15 @@
-# Overclocked To-Do — Phase 5 Roadmap (Draft for Approval)
+# Overclocked To-Do — Phase 5 Roadmap
 
-Status: **Awaiting approval** · Scope: Next-release architecture & migration plan (no implementation yet).
+Status: **Items 1–3 shipped; Items 4–5 planned**
+
+> [!NOTE]
+> Items 1–3 (**Custom Collections**, **Subtasks**, and **Recurring Tasks**) have been implemented. Items 4–5 (**IndexedDB** and **PWA**) remain planned for a future release. See [ACTION-PLAN.md](ACTION-PLAN.md) and [SECURITY.md](SECURITY.md) for the security hardening pass.
 
 ---
 
-## 1. Custom Collections
+## 1. Custom Collections — **Shipped**
 
-Replace the fixed `Category` union (`'Work' | 'Personal' | 'Design' | 'Urgent' | 'General'`) with user-managed collections while preserving existing task data.
+Implemented via `useCollections` (`oc.collections.v1`) with 8 Lucide icons, inline create/rename/delete in `Sidebar`, `General` protection, symmetric undo, and dynamic AI/quick-add integration. (Future note: migrating `Todo.category` to an immutable `collectionId` remains tracked as `A1` in `ACTION-PLAN.md`.)
 
 ### Data Model Change
 - Add `Collection` interface:

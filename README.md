@@ -9,7 +9,7 @@
 
 An overengineered management dashboard to meet my needs because I don't find any suitable replacement app for it.
 
-A quiet, local task workspace: one sidebar, one list, and a note attached to every task. **Brain Dump** extracts discrete tasks, assigns domains, sets durations, and prioritizes by urgency from unstructured text or audio (wip).
+A quiet, local task workspace: one sidebar, one list, and a note attached to every task. **Brain Dump** extracts discrete tasks, assigns collections, sets durations, due dates, and prioritizes by urgency from unstructured text.
 
 ---
 
@@ -19,7 +19,7 @@ A quiet, local task workspace: one sidebar, one list, and a note attached to eve
   - One vertical list with drag-and-drop reordering, inline notes and metadata editing, keyboard selection (`j`/`k`, `x`, `Enter`, `⌫`), and undo for destructive actions.
   - Smart lists (Inbox, Today, Upcoming, All, Completed) plus collections, with live counts and an estimated-time remaining readout.
 - **AI Brain Dump Engine:**
-  - Extracts discrete tasks, auto-assigns domains (`Work`, `Personal`, `Design`, `Urgent`, `General`), sets durations, and prioritizes by urgency from unstructured text or audio notes (wip).
+  - Extracts discrete tasks, auto-assigns collections (including custom collections), sets durations and due dates, and prioritizes by urgency from unstructured text.
   - Supports direct client-side browser connections to Google Gemini, OpenAI, and Anthropic Claude, plus an offline heuristic fallback requiring zero API keys. If a provider request fails, the app shows the status and falls back to the offline parser.
 - **Theme Transitions:**
   - Dark and light mode from one set of design tokens, applied before first paint so there is no flash.
@@ -56,32 +56,36 @@ Designed with client-side zero-trust security and defense-in-depth:
 ## Project Structure
 
 ```text
-├── index.html                  # Strict CSP, pre-paint theme script & security meta tags
+├── index.html                  # Strict CSP (SHA-256 hashed theme script) & meta tags
+├── public/_headers             # Host-enforced HTTP security headers (nosniff, X-Frame-Options)
+├── .github/workflows/ci.yml    # CI: audit, lint, typecheck, coverage, TZ=America/New_York, build
 ├── docs/                       # PRD, design system, roadmap, action plan, security
 ├── src/
 │   ├── components/
 │   │   ├── shell/                   # Sidebar, TopBar, PageHeader
 │   │   ├── task/                    # Composer, TaskList, TaskRow, TaskDetail
-│   │   ├── ui/                      # Dialog (native <dialog>), Toast
+│   │   ├── ui/                      # ChipSelect, DatePicker, Dialog, ErrorBoundary, EstimateCombobox, Toast, usePopover
 │   │   ├── CommandPalette.tsx       # Global ⌘K spotlight interface
-│   │   └── SettingsDialog.tsx       # Theme, credentials, import/export, danger zone
+│   │   └── SettingsDialog.tsx       # Theme (System/Light/Dark), AI credentials, import/export, danger zone
 │   ├── hooks/
-│   │   └── useTodos.ts              # Task state, v1→v2 migration, undo, reordering
+│   │   ├── useCollections.ts        # Custom collections, cross-tab sync, storage error surfacing
+│   │   ├── useToday.ts              # Midnight rollover & tab-wake date tracking
+│   │   └── useTodos.ts              # Task state, v1→v2 migration, recurrence, undo, reordering
 │   ├── lib/
 │   │   ├── backup.ts                # JSON export / validated import
-│   │   ├── date.ts                  # Due-date formatting & overdue checks
-│   │   ├── duration.ts              # Estimate parsing & summing
-│   │   ├── nav.ts                   # Smart lists, collections, counts
-│   │   ├── tasks.ts                 # Categories, estimates, normalizeTodo
+│   │   ├── date.ts                  # UTC-safe due-date formatting, recurrence & relative dates
+│   │   ├── duration.ts              # Estimate parsing & summing (including decimals)
+│   │   ├── nav.ts                   # Smart lists, collections, sorting, grouping, counts
+│   │   ├── quickAdd.ts              # Inline #collection, !priority, !recurrence, duration & date tokens
+│   │   ├── tasks.ts                 # Defaults, normalizeTodo (with subtasks & recurrence)
 │   │   └── utils.ts                 # cn() class merge
 │   ├── services/
-│   │   ├── aiParser.ts              # Multi-provider task extractor with prompt injection defense
-│   │   └── aiSettings.ts            # Secure credential storage & obfuscation utilities
+│   │   ├── aiParser.ts              # Multi-provider structured extractor with prompt injection defense
+│   │   └── aiSettings.ts            # Credential storage, UTF-8 XOR obfuscation (fail-closed)
 │   ├── types/
-│   │   └── todo.ts                  # Domain models (Todo, View, Priority, Category)
+│   │   └── todo.ts                  # Domain models (Todo, Subtask, RecurrenceRule, CollectionItem, View)
 │   ├── index.css                    # Tailwind v4 design tokens, dark/light themes
-│   └── main.tsx                     # React 19 entrypoint
-├── .env.example                # Safe environment variable template
+│   └── main.tsx                     # React 19 entrypoint wrapped in ErrorBoundary
 ├── LICENSE                     # MIT
 └── .gitignore                  # Production Git exclusions (.env, node_modules, dist)
 ```

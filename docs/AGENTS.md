@@ -17,6 +17,9 @@ Before changing anything, read `docs/PRD.md`, `docs/DESIGN-SYSTEM.md`, `docs/REF
 - Prefer small, dependency-light components. Ask before adding any dependency above ~10 KB gzipped.
 - The **21st.dev MCP** is available. Use it for component inspiration or generation, then ADAPT the result to our tokens and conventions. Do not paste shadcn/Radix scaffolding or new CSS variables wholesale.
 - After every step run `npm run build` (plus lint and tests once they exist). Fix errors before moving on.
+- Run `TZ=America/New_York npm test` when touching date/time formatting so negative-offset timezones are covered.
+- Never return a value mutated inside a React `setState` updater; validate against a ref or current state before calling `setState`.
+- Keep one `todayISO()` / `useToday()` source of truth for the active local calendar day.
 - One logical change per commit, conventional commit messages (`fix:`, `feat:`, `test:`, `chore:`).
 - Work through the phases **in order**. At the end of each phase, stop and print a short report: what changed, what you verified, anything you deliberately skipped. Then continue to the next phase unless something is blocked.
 - Do not change behavior outside the listed items. If you find another bug, list it in the report instead of fixing it silently.
