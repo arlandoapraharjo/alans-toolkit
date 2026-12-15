@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'motion/react';
 import { useCollections } from './hooks/useCollections';
 import { useToday } from './hooks/useToday';
@@ -13,10 +13,16 @@ import { SettingsDialog, type ThemeMode } from './components/SettingsDialog';
 import { AsciiCanvas } from './components/ascii/AsciiCanvas';
 import { AsciiGalleryDialog } from './components/ascii/AsciiGalleryDialog';
 import { Toast } from './components/ui/Toast';
+import { PixelClickOverlay } from './components/ui/PixelClickOverlay';
 import { countViews, sortTodos, viewTitle, viewTodos, type SortMode } from './lib/nav';
 import { formatMinutes, sumMinutes } from './lib/duration';
 import { exportTodos } from './lib/backup';
 import { resolveAsciiAppearance } from './lib/asciiGallery';
+import {
+  emitPixelBurst,
+  readPixelEffectsEnabled,
+  savePixelEffectsEnabled,
+} from './lib/pixelBurst';
 import {
   deleteImportedAsciiItem,
   loadAsciiSettings,
@@ -112,6 +118,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [pixelEffects, setPixelEffects] = useState<boolean>(readPixelEffectsEnabled);
   const [asciiSettings, setAsciiSettings] = useState<AsciiSettings>(loadAsciiSettings);
   const [importedAscii, setImportedAscii] = useState<ImportedAsciiItem[]>([]);
 
@@ -123,6 +130,11 @@ export default function App() {
     return () => {
       alive = false;
     };
+  }, []);
+
+  const updatePixelEffects = useCallback((next: boolean) => {
+    setPixelEffects(next);
+    savePixelEffectsEnabled(next);
   }, []);
 
   const updateAsciiSettings = useCallback((next: AsciiSettings) => {
@@ -180,6 +192,23 @@ export default function App() {
       ? null
       : Math.round((todos.filter(t => t.completed).length / todos.length) * 100);
 
+  const prevClearedRef = useRef(todayCleared);
+  const prevPercentRef = useRef(percent);
+  useEffect(() => {
+    const justClearedToday = !prevClearedRef.current && todayCleared;
+    const justHit100 =
+      percent === 100 && prevPercentRef.current !== null && prevPercentRef.current < 100;
+    prevClearedRef.current = todayCleared;
+    prevPercentRef.current = percent;
+    if ((justClearedToday || justHit100) && typeof window !== 'undefined') {
+      emitPixelBurst({
+        x: window.innerWidth / 2,
+        y: window.innerHeight * 0.28,
+        kind: 'celebrate',
+      });
+    }
+  }, [todayCleared, percent]);
+
   const remaining = formatMinutes(sumMinutes(visible));
   const meta = [
     `${visible.length} ${visible.length === 1 ? 'task' : 'tasks'}`,
@@ -197,7 +226,7 @@ export default function App() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     document
       .querySelector('meta[name="theme-color"]')
@@ -399,7 +428,7 @@ export default function App() {
         )}
 
         <div
-          className="relative min-h-0 flex-1 overflow-hidden transition-colors duration-300"
+          className="relative min-h-0 flex-1 overflow-hidden"
           style={asciiAppearance.workspaceStyle}
         >
           <AsciiCanvas
@@ -412,6 +441,17 @@ export default function App() {
             paused={galleryOpen}
             className="pointer-events-none absolute inset-0 h-full w-full"
           />
+
+          {asciiSettings.activeId !== 'off' && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(ellipse 68% 85% at 50% 35%, color-mix(in srgb, var(--bg) 78%, transparent) 0%, transparent 100%)',
+              }}
+            />
+          )}
 
           <main className="relative z-10 h-full overflow-y-auto">
             <div className="mx-auto w-full max-w-[720px] px-5 py-8 sm:px-8">
@@ -500,11 +540,18 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
           theme={themeMode}
           onThemeChange={changeThemeMode}
+          pixelEffects={pixelEffects}
+          onTogglePixelEffects={updatePixelEffects}
           todos={todos}
           onImport={next => replaceTodos(next, 'Tasks imported')}
           onClearAll={() => replaceTodos([], 'All tasks cleared')}
         />
       )}
+
+      <PixelClickOverlay
+        enabled={pixelEffects}
+        accentColor={asciiSettings.activeId === 'off' ? undefined : asciiAppearance.inkColor}
+      />
       </div>
     </MotionConfig>
   );

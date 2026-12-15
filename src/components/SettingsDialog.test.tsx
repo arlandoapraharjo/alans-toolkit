@@ -69,6 +69,7 @@ describe('SettingsDialog', () => {
 
   it('toggles theme, exports backup, and requires confirmation to clear all tasks', () => {
     const onThemeChange = vi.fn();
+    const onTogglePixelEffects = vi.fn();
     const onClearAll = vi.fn();
     const exportSpy = vi.spyOn(backup, 'exportTodos').mockImplementation(() => {});
 
@@ -78,6 +79,8 @@ describe('SettingsDialog', () => {
         onClose={vi.fn()}
         theme="dark"
         onThemeChange={onThemeChange}
+        pixelEffects={true}
+        onTogglePixelEffects={onTogglePixelEffects}
         todos={sampleTodos}
         onImport={vi.fn()}
         onClearAll={onClearAll}
@@ -86,6 +89,9 @@ describe('SettingsDialog', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Light' }));
     expect(onThemeChange).toHaveBeenCalledWith('light');
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Toggle pixel sparks' }));
+    expect(onTogglePixelEffects).toHaveBeenCalledWith(false);
 
     fireEvent.click(screen.getByRole('button', { name: /export json/i }));
     expect(exportSpy).toHaveBeenCalledWith(sampleTodos);

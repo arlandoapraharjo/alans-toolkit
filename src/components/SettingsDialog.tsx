@@ -11,6 +11,7 @@ import {
   type StorageMode,
 } from '../services/aiSettings';
 import { exportTodos, parseBackup } from '../lib/backup';
+import { getTransitionOrigin, runThemeTransition } from '../lib/themeTransition';
 import type { Todo } from '../types/todo';
 import { cn } from '../lib/utils';
 
@@ -21,6 +22,8 @@ interface SettingsDialogProps {
   onClose: () => void;
   theme: ThemeMode;
   onThemeChange: (mode: ThemeMode) => void;
+  pixelEffects?: boolean;
+  onTogglePixelEffects?: (enabled: boolean) => void;
   todos: Todo[];
   onImport: (todos: Todo[]) => void;
   onClearAll: () => void;
@@ -49,6 +52,8 @@ export function SettingsDialog({
   onClose,
   theme,
   onThemeChange,
+  pixelEffects = true,
+  onTogglePixelEffects,
   todos,
   onImport,
   onClearAll,
@@ -203,7 +208,10 @@ export function SettingsDialog({
                     key={mode}
                     type="button"
                     aria-pressed={theme === mode}
-                    onClick={() => theme !== mode && onThemeChange(mode)}
+                    onClick={e =>
+                      theme !== mode &&
+                      runThemeTransition(getTransitionOrigin(e), () => onThemeChange(mode))
+                    }
                     className={cn(
                       'inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium transition-colors',
                       theme === mode
@@ -223,6 +231,32 @@ export function SettingsDialog({
                 ))}
               </div>
             </div>
+
+            {onTogglePixelEffects && (
+              <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-panel px-3 py-2.5">
+                <div>
+                  <p className="text-xs font-medium text-fg">Pixel sparks</p>
+                  <p className="text-xs text-muted">
+                    Pixel sparks on clicks and new tasks, confetti on completions.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={pixelEffects}
+                  aria-label="Toggle pixel sparks"
+                  onClick={() => onTogglePixelEffects(!pixelEffects)}
+                  className={cn(
+                    'inline-flex h-7 items-center rounded-md border px-2.5 text-xs font-medium transition-colors',
+                    pixelEffects
+                      ? 'border-accent bg-accent text-accent-fg'
+                      : 'border-border bg-bg text-muted hover:text-fg'
+                  )}
+                >
+                  {pixelEffects ? 'On' : 'Off'}
+                </button>
+              </div>
+            )}
 
             <div className="space-y-2 rounded-lg border border-border bg-panel px-3 py-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">

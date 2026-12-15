@@ -7,7 +7,7 @@ const STORE_NAME = 'items';
 
 export const DEFAULT_ASCII_SETTINGS: AsciiSettings = {
   activeId: 'starfield',
-  opacity: 0.28,
+  opacity: 0.14,
   speed: 1,
   colorMode: 'auto',
   customInk: '#8b87ff',

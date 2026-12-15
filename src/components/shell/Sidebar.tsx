@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   CalendarDays,
   Check,
@@ -24,6 +24,7 @@ import {
 import { DEFAULT_COLLECTIONS } from '../../lib/tasks';
 import type { ViewCounts } from '../../lib/nav';
 import type { CollectionIcon, CollectionItem, View } from '../../types/todo';
+import { getTransitionOrigin, runThemeTransition } from '../../lib/themeTransition';
 import { cn } from '../../lib/utils';
 
 interface SidebarProps {
@@ -322,32 +323,39 @@ export function Sidebar({
       </nav>
 
       <div className="flex items-center gap-1 border-t border-border px-2 py-2">
-        <button
+        <motion.button
           type="button"
-          onClick={onToggleTheme}
+          whileTap={{ scale: 0.9 }}
+          onClick={e => runThemeTransition(getTransitionOrigin(e), onToggleTheme)}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           className="flex h-11 w-11 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-7 sm:w-7"
         >
-          {theme === 'dark' ? (
-            <motion.span
-              key="sun"
-              initial={{ rotate: -60, scale: 0.6, opacity: 0 }}
-              animate={{ rotate: 0, scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-            >
-              <SunMedium className="h-4 w-4" strokeWidth={1.75} />
-            </motion.span>
-          ) : (
-            <motion.span
-              key="moon"
-              initial={{ rotate: 60, scale: 0.6, opacity: 0 }}
-              animate={{ rotate: 0, scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-            >
-              <MoonStar className="h-4 w-4" strokeWidth={1.75} />
-            </motion.span>
-          )}
-        </button>
+          <AnimatePresence mode="wait" initial={false}>
+            {theme === 'dark' ? (
+              <motion.span
+                key="sun"
+                initial={{ rotate: -45, scale: 0.5, opacity: 0 }}
+                animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                exit={{ rotate: 45, scale: 0.5, opacity: 0 }}
+                transition={{ type: 'spring', duration: 0.26, bounce: 0.25 }}
+                className="flex items-center justify-center"
+              >
+                <SunMedium className="h-4 w-4" strokeWidth={1.75} />
+              </motion.span>
+            ) : (
+              <motion.span
+                key="moon"
+                initial={{ rotate: 45, scale: 0.5, opacity: 0 }}
+                animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                exit={{ rotate: -45, scale: 0.5, opacity: 0 }}
+                transition={{ type: 'spring', duration: 0.26, bounce: 0.25 }}
+                className="flex items-center justify-center"
+              >
+                <MoonStar className="h-4 w-4" strokeWidth={1.75} />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
         <button
           type="button"
           onClick={onOpenSettings}

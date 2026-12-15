@@ -4,6 +4,7 @@ import { Check, Loader2, Plus, Repeat, Sparkles, X } from 'lucide-react';
 import { parseTasksFromText, type ParsedTask } from '../../services/aiParser';
 import { formatDue } from '../../lib/date';
 import { parseQuickAdd, stripQuickAddToken } from '../../lib/quickAdd';
+import { emitElementPixelBurst } from '../../lib/pixelBurst';
 import { CATEGORIES, RECURRENCES } from '../../lib/tasks';
 import { ChipSelect, type ChipOption } from '../ui/ChipSelect';
 import { DatePicker } from '../ui/DatePicker';
@@ -66,6 +67,7 @@ export function Composer({
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const addBtnRef = useRef<HTMLButtonElement>(null);
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -118,6 +120,7 @@ export function Composer({
       recurrence: quick.recurrence ?? (recurrence || undefined),
       estimatedTime: quick.estimatedTime ?? (estimate || undefined),
     });
+    emitElementPixelBurst(addBtnRef.current ?? inputRef.current, 'add');
     setTitle('');
     setPriority('medium');
     setCategory('General');
@@ -181,13 +184,14 @@ export function Composer({
   function addParsed() {
     if (!selectedRows.length) return;
     onAddBatch(selectedRows.map(r => r.task));
+    emitElementPixelBurst(rootRef.current, 'add');
     resetNotes();
   }
 
   return (
     <div
       ref={rootRef}
-      className="group rounded-lg border border-border bg-surface transition-colors focus-within:border-border-strong"
+      className="group rounded-lg border border-border bg-surface transition-[border-color,box-shadow] focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/15"
       onFocus={() => setFocused(true)}
       onBlur={e => {
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) {
@@ -208,10 +212,12 @@ export function Composer({
           maxLength={150}
           placeholder="Add a task…"
           aria-label="New task title"
-          className="h-11 min-w-0 flex-1 bg-transparent text-sm placeholder:text-subtle"
+          className="h-11 min-w-0 flex-1 bg-transparent text-sm placeholder:text-subtle focus:outline-none focus-visible:outline-none"
         />
         <button
+          ref={addBtnRef}
           type="submit"
+          data-pixel-burst="own"
           disabled={!quick.cleanTitle}
           className="h-7 shrink-0 rounded-md bg-accent px-2.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
         >

@@ -4,6 +4,7 @@ import { GripVertical, ListChecks, Repeat, Trash2 } from 'lucide-react';
 import type { Priority, Todo } from '../../types/todo';
 import { cn } from '../../lib/utils';
 import { formatDue, isOverdue, todayISO } from '../../lib/date';
+import { emitElementPixelBurst } from '../../lib/pixelBurst';
 import { TaskDetail } from './TaskDetail';
 
 interface TaskRowProps {
@@ -104,9 +105,10 @@ export function TaskRow({
           }
         }}
         className={cn(
-          'row-in relative flex items-center gap-2 rounded-md px-2 pr-1.5 transition-colors sm:gap-2.5',
-          isTouch ? 'min-h-11' : 'min-h-10',
-          selected ? 'bg-surface-hover' : cn('hover:bg-surface-hover', isTouch && 'bg-bg')
+          'row-in relative flex min-h-11 items-center gap-2 rounded-lg border px-3 pr-2 transition-colors sm:gap-2.5',
+          selected
+            ? 'border-accent/45 bg-surface-hover'
+            : 'border-border bg-surface hover:border-border-strong hover:bg-surface-hover'
         )}
       >
         {selected && (
@@ -138,9 +140,11 @@ export function TaskRow({
 
         <button
           type="button"
+          data-pixel-burst={!todo.completed ? 'own' : undefined}
           aria-label={todo.completed ? 'Mark task active' : 'Mark task completed'}
           onClick={e => {
             e.stopPropagation();
+            if (!todo.completed) emitElementPixelBurst(e.currentTarget, 'complete');
             onToggle();
           }}
           className={cn(
@@ -296,7 +300,7 @@ export function TaskRow({
         aria-current={selected ? 'true' : undefined}
         layout="position"
         id={`task-${todo.id}`}
-        className="group relative overflow-hidden rounded-md"
+        className="group relative overflow-hidden rounded-lg"
       >
         {rowBody}
       </motion.li>
@@ -312,7 +316,7 @@ export function TaskRow({
       dragControls={dragControls}
       layout="position"
       whileDrag={{ zIndex: 30, boxShadow: '0 12px 32px rgb(0 0 0 / 0.24)' }}
-      className="group relative overflow-hidden rounded-md"
+      className="group relative overflow-hidden rounded-lg"
     >
       {rowBody}
     </Reorder.Item>

@@ -3,6 +3,7 @@ import { CheckCircle2, ListTodo } from 'lucide-react';
 import { Reorder } from 'motion/react';
 import type { Todo, View } from '../../types/todo';
 import { groupByDueDate, viewTitle, type SortMode } from '../../lib/nav';
+import { emitElementPixelBurst } from '../../lib/pixelBurst';
 import { TaskRow } from './TaskRow';
 
 interface TaskListProps {
@@ -123,6 +124,9 @@ export function TaskList({
         case ' ':
           if (current) {
             e.preventDefault();
+            if (!current.completed) {
+              emitElementPixelBurst(document.getElementById(`task-${current.id}`), 'complete');
+            }
             onToggle(current.id);
           }
           break;
@@ -262,7 +266,7 @@ export function TaskList({
     const label = groupLabel ? `${groupLabel} tasks` : `${viewTitle(view)} tasks`;
     if (!reorderable) {
       return (
-        <ul aria-label={label} className="space-y-0.5">
+        <ul aria-label={label} className="space-y-1.5">
           {items.map(renderRow)}
         </ul>
       );
@@ -273,7 +277,7 @@ export function TaskList({
         axis="y"
         values={items}
         onReorder={nextGroup => applyGroupReorder(items, nextGroup)}
-        className="space-y-0.5"
+        className="space-y-1.5"
       >
         {items.map(renderRow)}
       </Reorder.Group>
@@ -286,7 +290,7 @@ export function TaskList({
         <div className="space-y-4">
           {groups.map(group => (
             <section key={group.key} aria-label={group.label}>
-              <h2 className="sticky top-0 z-10 bg-bg py-1.5 text-xs font-medium text-muted">
+              <h2 className="py-1.5 text-xs font-medium text-muted">
                 {group.label}
               </h2>
               {renderList(group.todos, group.label)}
@@ -296,14 +300,6 @@ export function TaskList({
       ) : (
         renderList(todos)
       )}
-
-      <p className="mt-6 hidden items-center gap-3 font-mono text-xs text-subtle sm:flex">
-        <span>j k move</span>
-        <span>x done</span>
-        <span>↵ open</span>
-        {reorderable && <span>⌥↑↓ reorder</span>}
-        <span>⌫ delete</span>
-      </p>
     </>
   );
 }

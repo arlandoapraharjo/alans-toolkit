@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { DEFAULT_COLLECTIONS } from '../lib/tasks';
 import type { CollectionItem, Todo, View } from '../types/todo';
+import { runThemeTransition } from '../lib/themeTransition';
 import { cn } from '../lib/utils';
 import { COLLECTION_ICONS } from '../lib/collectionIcons';
 import { Dialog } from './ui/Dialog';
@@ -124,7 +125,7 @@ export function CommandPalette({
       group: 'Actions',
       label: `Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`,
       icon: theme === 'dark' ? SunMedium : MoonStar,
-      run: onToggleTheme,
+      run: () => runThemeTransition(undefined, onToggleTheme),
     },
     {
       id: 'export',
