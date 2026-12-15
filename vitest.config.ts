@@ -12,6 +12,10 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/lib/**/*.ts', 'src/services/**/*.ts'],
       reporter: ['text', 'html'],
+      thresholds: {
+        lines: 90,
+        branches: 85,
+      },
     },
   },
 });
