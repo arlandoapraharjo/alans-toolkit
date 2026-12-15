@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { countViews, groupByDueDate, sortTodos, viewTitle, viewTodos } from './nav';
 import type { Todo } from '../types/todo';

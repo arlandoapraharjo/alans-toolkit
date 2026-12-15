@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { formatMinutes, parseMinutes, sumMinutes } from './duration';
 import type { Todo } from '../types/todo';

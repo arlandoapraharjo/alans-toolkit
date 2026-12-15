@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDaysISO, formatDue, isOverdue, nextRecurrenceDate, nextWeekdayISO, todayISO } from './date';
 
