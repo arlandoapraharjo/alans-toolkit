@@ -40,4 +40,20 @@ describe('useCollections', () => {
     });
     expect(result.current.collections.some(c => c.name === 'Goals')).toBe(false);
   });
+
+  it('handles two queued collection updates in the same tick accurately', () => {
+    const { result } = renderHook(() => useCollections());
+
+    act(() => {
+      expect(result.current.addCollection('Alpha')).toBe(true);
+      expect(result.current.addCollection('Alpha')).toBe(false);
+      expect(result.current.addCollection('Beta')).toBe(true);
+      expect(result.current.renameCollection('Alpha', 'Gamma')).toBe(true);
+    });
+
+    const names = result.current.collections.map(c => c.name);
+    expect(names).toContain('Gamma');
+    expect(names).toContain('Beta');
+    expect(names).not.toContain('Alpha');
+  });
 });

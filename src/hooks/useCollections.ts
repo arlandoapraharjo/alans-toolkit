@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CollectionIcon, CollectionItem } from '../types/todo';
 import { DEFAULT_COLLECTIONS } from '../lib/tasks';
 
@@ -44,6 +44,11 @@ function loadCollections(): CollectionItem[] {
 
 export function useCollections() {
   const [collections, setCollections] = useState<CollectionItem[]>(loadCollections);
+  const collectionsRef = useRef(collections);
+
+  useEffect(() => {
+    collectionsRef.current = collections;
+  }, [collections]);
 
   useEffect(() => {
     try {
@@ -56,36 +61,36 @@ export function useCollections() {
   const addCollection = useCallback((rawName: string, icon: CollectionIcon = 'folder') => {
     const name = rawName.slice(0, 32).trim();
     if (!name) return false;
-    let added = false;
-    setCollections(prev => {
-      if (prev.some(c => c.name.toLowerCase() === name.toLowerCase())) return prev;
-      added = true;
-      return [...prev, { name, icon }];
-    });
-    return added;
+    const current = collectionsRef.current;
+    if (current.some(c => c.name.toLowerCase() === name.toLowerCase())) return false;
+    const next = [...current, { name, icon }];
+    collectionsRef.current = next;
+    setCollections(next);
+    return true;
   }, []);
 
   const renameCollection = useCallback((oldName: string, rawNewName: string) => {
     if (oldName.toLowerCase() === 'general') return false;
     const newName = rawNewName.slice(0, 32).trim();
     if (!newName) return false;
-    let renamed = false;
-    setCollections(prev => {
-      if (
-        oldName.toLowerCase() !== newName.toLowerCase() &&
-        prev.some(c => c.name.toLowerCase() === newName.toLowerCase())
-      ) {
-        return prev;
-      }
-      renamed = true;
-      return prev.map(c => (c.name === oldName ? { ...c, name: newName } : c));
-    });
-    return renamed;
+    const current = collectionsRef.current;
+    if (
+      oldName.toLowerCase() !== newName.toLowerCase() &&
+      current.some(c => c.name.toLowerCase() === newName.toLowerCase())
+    ) {
+      return false;
+    }
+    const next = current.map(c => (c.name === oldName ? { ...c, name: newName } : c));
+    collectionsRef.current = next;
+    setCollections(next);
+    return true;
   }, []);
 
   const deleteCollection = useCallback((name: string) => {
     if (name.toLowerCase() === 'general') return;
-    setCollections(prev => prev.filter(c => c.name !== name));
+    const next = collectionsRef.current.filter(c => c.name !== name);
+    collectionsRef.current = next;
+    setCollections(next);
   }, []);
 
   return {
