@@ -21,13 +21,15 @@ describe('parseMinutes', () => {
     expect(parseMinutes('2 hours')).toBe(120);
   });
 
-  it('adds mixed units', () => {
+  it('adds mixed and decimal units', () => {
     expect(parseMinutes('1h 30m')).toBe(90);
+    expect(parseMinutes('1.5h')).toBe(90);
     expect(parseMinutes('1d 2h 15m')).toBe(1575);
   });
 
   it('treats a bare number as minutes', () => {
     expect(parseMinutes('30')).toBe(30);
+    expect(parseMinutes('1.5')).toBe(2);
   });
 
   it('returns 0 for empty or unknown input', () => {

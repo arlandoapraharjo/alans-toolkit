@@ -4,12 +4,14 @@ export function parseMinutes(value?: string): number {
   if (!value) return 0;
   const str = value.toLowerCase().trim();
   let total = 0;
-  for (const match of str.matchAll(/(\d+)\s*(d|day|days|h|hr|hrs|hour|hours|m|min|mins|minute|minutes)/g)) {
-    const n = parseInt(match[1], 10);
+  for (const match of str.matchAll(
+    /(\d+(?:\.\d+)?)\s*(d|day|days|h|hr|hrs|hour|hours|m|min|mins|minute|minutes)/g
+  )) {
+    const n = parseFloat(match[1]);
     const unit = match[2][0];
-    total += unit === 'd' ? n * 1440 : unit === 'h' ? n * 60 : n;
+    total += Math.round(unit === 'd' ? n * 1440 : unit === 'h' ? n * 60 : n);
   }
-  if (total === 0 && /^\d+$/.test(str)) total = parseInt(str, 10);
+  if (total === 0 && /^\d+(?:\.\d+)?$/.test(str)) total = Math.round(parseFloat(str));
   return total;
 }
 
