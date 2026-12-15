@@ -58,60 +58,66 @@ export function useCollections() {
     collectionsRef.current = collections;
   }, [collections]);
 
-  useEffect(() => {
+  const persist = useCallback((next: CollectionItem[]) => {
+    collectionsRef.current = next;
+    setCollections(next);
     try {
-      localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(collections));
+      localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(next));
       setStorageError(null);
     } catch {
       setStorageError('Could not save collections to this browser.');
     }
-  }, [collections]);
+  }, []);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
       if (event.key !== COLLECTIONS_KEY || event.newValue === null) return;
       const next = parseCollections(event.newValue);
       if (!next) return;
+      collectionsRef.current = next;
       setCollections(prev => (JSON.stringify(prev) === event.newValue ? prev : next));
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const addCollection = useCallback((rawName: string, icon: CollectionIcon = 'folder') => {
-    const name = rawName.slice(0, 32).trim();
-    if (!name) return false;
-    const current = collectionsRef.current;
-    if (current.some(c => c.name.toLowerCase() === name.toLowerCase())) return false;
-    const next = [...current, { name, icon }];
-    collectionsRef.current = next;
-    setCollections(next);
-    return true;
-  }, []);
+  const addCollection = useCallback(
+    (rawName: string, icon: CollectionIcon = 'folder') => {
+      const name = rawName.slice(0, 32).trim();
+      if (!name) return false;
+      const current = collectionsRef.current;
+      if (current.some(c => c.name.toLowerCase() === name.toLowerCase())) return false;
+      persist([...current, { name, icon }]);
+      return true;
+    },
+    [persist]
+  );
 
-  const renameCollection = useCallback((oldName: string, rawNewName: string) => {
-    if (oldName.toLowerCase() === 'general') return false;
-    const newName = rawNewName.slice(0, 32).trim();
-    if (!newName) return false;
-    const current = collectionsRef.current;
-    if (
-      oldName.toLowerCase() !== newName.toLowerCase() &&
-      current.some(c => c.name.toLowerCase() === newName.toLowerCase())
-    ) {
-      return false;
-    }
-    const next = current.map(c => (c.name === oldName ? { ...c, name: newName } : c));
-    collectionsRef.current = next;
-    setCollections(next);
-    return true;
-  }, []);
+  const renameCollection = useCallback(
+    (oldName: string, rawNewName: string) => {
+      if (oldName.toLowerCase() === 'general') return false;
+      const newName = rawNewName.slice(0, 32).trim();
+      if (!newName) return false;
+      const current = collectionsRef.current;
+      if (
+        oldName.toLowerCase() !== newName.toLowerCase() &&
+        current.some(c => c.name.toLowerCase() === newName.toLowerCase())
+      ) {
+        return false;
+      }
+      persist(current.map(c => (c.name === oldName ? { ...c, name: newName } : c)));
+      return true;
+    },
+    [persist]
+  );
 
-  const deleteCollection = useCallback((name: string) => {
-    if (name.toLowerCase() === 'general') return;
-    const next = collectionsRef.current.filter(c => c.name !== name);
-    collectionsRef.current = next;
-    setCollections(next);
-  }, []);
+  const deleteCollection = useCallback(
+    (name: string) => {
+      if (name.toLowerCase() === 'general') return;
+      persist(collectionsRef.current.filter(c => c.name !== name));
+    },
+    [persist]
+  );
 
   return {
     collections,
@@ -119,6 +125,6 @@ export function useCollections() {
     addCollection,
     renameCollection,
     deleteCollection,
-    setCollections,
+    setCollections: persist,
   };
 }
