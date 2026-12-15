@@ -133,7 +133,17 @@ export function TaskList({
         case 'Delete':
           if (current) {
             e.preventDefault();
+            const nextItem = orderedTodos[index + 1] ?? orderedTodos[index - 1] ?? null;
             onDelete(current.id);
+            onSelect(nextItem?.id ?? null);
+            if (nextItem) {
+              requestAnimationFrame(() => {
+                document
+                  .getElementById(`task-${nextItem.id}`)
+                  ?.querySelector<HTMLElement>('button')
+                  ?.focus();
+              });
+            }
           }
           break;
         case 'Escape':
@@ -249,14 +259,13 @@ export function TaskList({
     const label = groupLabel ? `${groupLabel} tasks` : `${viewTitle(view)} tasks`;
     if (!reorderable) {
       return (
-        <ul role="listbox" aria-label={label} className="space-y-0.5">
+        <ul aria-label={label} className="space-y-0.5">
           {items.map(renderRow)}
         </ul>
       );
     }
     return (
       <Reorder.Group
-        role="listbox"
         aria-label={label}
         axis="y"
         values={items}

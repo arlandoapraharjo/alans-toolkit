@@ -293,8 +293,7 @@ export function TaskRow({
   if (!reorderable) {
     return (
       <motion.li
-        role="option"
-        aria-selected={selected}
+        aria-current={selected ? 'true' : undefined}
         layout="position"
         id={`task-${todo.id}`}
         className="group relative overflow-hidden rounded-md"
@@ -306,8 +305,7 @@ export function TaskRow({
 
   return (
     <Reorder.Item
-      role="option"
-      aria-selected={selected}
+      aria-current={selected ? 'true' : undefined}
       value={todo}
       id={`task-${todo.id}`}
       dragListener={false}
