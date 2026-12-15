@@ -30,6 +30,34 @@ function getSystemDark(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 }
 
+const SMART_VIEWS: View[] = ['inbox', 'today', 'upcoming', 'all', 'completed'];
+const SORT_MODES: SortMode[] = ['manual', 'dueDate', 'priority', 'created'];
+
+function readInitialView(validCategories: string[]): View {
+  try {
+    const raw = localStorage.getItem('oc.view');
+    if (raw) {
+      if (SMART_VIEWS.includes(raw as View)) return raw as View;
+      if (raw.startsWith('category:') && validCategories.includes(raw.slice(9))) {
+        return raw as View;
+      }
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+  return 'inbox';
+}
+
+function readInitialSort(): SortMode {
+  try {
+    const raw = localStorage.getItem('oc.sort') as SortMode | null;
+    if (raw && SORT_MODES.includes(raw)) return raw;
+  } catch {
+    /* ignore storage errors */
+  }
+  return 'manual';
+}
+
 export default function App() {
   const {
     todos,
@@ -57,8 +85,8 @@ export default function App() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(readThemeMode);
   const [systemDark, setSystemDark] = useState<boolean>(getSystemDark);
   const theme: 'light' | 'dark' = themeMode === 'system' ? (systemDark ? 'dark' : 'light') : themeMode;
-  const [view, setView] = useState<View>('inbox');
-  const [sort, setSort] = useState<SortMode>('manual');
+  const [view, setView] = useState<View>(() => readInitialView(categoryNames));
+  const [sort, setSort] = useState<SortMode>(readInitialSort);
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -125,7 +153,20 @@ export default function App() {
 
   useEffect(() => {
     document.title = `${viewTitle(view)} — Overclocked`;
+    try {
+      localStorage.setItem('oc.view', view);
+    } catch {
+      /* ignore storage errors */
+    }
   }, [view]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('oc.sort', sort);
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [sort]);
 
   useEffect(() => {
     if (!canUndo) return;
