@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+} from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, Reorder, useDragControls } from 'motion/react';
 import {
   CalendarDays,
   Check,
@@ -26,6 +33,7 @@ import type { ViewCounts } from '../../lib/nav';
 import type { CollectionIcon, CollectionItem, View } from '../../types/todo';
 import { getTransitionOrigin, runThemeTransition } from '../../lib/themeTransition';
 import { cn } from '../../lib/utils';
+import { useDragClickGuard } from '../../hooks/useDragClickGuard';
 import { RollingNumber } from '../ui/RollingNumber';
 
 interface SidebarProps {
@@ -37,6 +45,7 @@ interface SidebarProps {
   onAddCollection?: (name: string, icon: CollectionIcon) => boolean;
   onRenameCollection?: (oldName: string, newName: string) => boolean;
   onDeleteCollection?: (name: string) => void;
+  onReorderCollections?: (next: CollectionItem[]) => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onOpenSettings: () => void;
@@ -56,6 +65,7 @@ function NavItem({
   label,
   count,
   countClassName,
+  onKeyDown,
   onClick,
 }: {
   active: boolean;
@@ -63,12 +73,14 @@ function NavItem({
   label: string;
   count: number;
   countClassName?: string;
+  onKeyDown?: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      onKeyDown={onKeyDown}
       aria-current={active ? 'page' : undefined}
       className={cn(
         'group relative flex min-h-11 w-full items-center gap-2.5 rounded-full px-2.5 text-[13px] transition-colors sm:min-h-0 sm:h-[30px]',
@@ -103,6 +115,172 @@ function NavItem({
   );
 }
 
+function CollectionRow({
+  col,
+  active,
+  count,
+  reorderable,
+  canRename,
+  canDelete,
+  editing,
+  editDraft,
+  renameInputRef,
+  onNavigate,
+  onStartRename,
+  onDelete,
+  onEditDraftChange,
+  onRenameCommit,
+  onRenameCancel,
+  onMove,
+}: {
+  col: CollectionItem;
+  active: boolean;
+  count: number;
+  reorderable: boolean;
+  canRename: boolean;
+  canDelete: boolean;
+  editing: boolean;
+  editDraft: string;
+  renameInputRef: RefObject<HTMLInputElement | null>;
+  onNavigate: () => void;
+  onStartRename: () => void;
+  onDelete: () => void;
+  onEditDraftChange: (value: string) => void;
+  onRenameCommit: () => void;
+  onRenameCancel: () => void;
+  onMove: (delta: -1 | 1) => void;
+}) {
+  const dragControls = useDragControls();
+  const clickGuard = useDragClickGuard();
+  const [isTouch] = useState(
+    () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
+  );
+  const longPress = useRef<{ timer: number; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (longPress.current) window.clearTimeout(longPress.current.timer);
+    };
+  }, []);
+
+  function clearLongPress() {
+    if (longPress.current) {
+      window.clearTimeout(longPress.current.timer);
+      longPress.current = null;
+    }
+  }
+
+  function handlePointerDown(e: ReactPointerEvent<HTMLLIElement>) {
+    if (!reorderable || !isTouch || e.pointerType !== 'touch') return;
+    clearLongPress();
+    const nativeEvent = e.nativeEvent;
+    longPress.current = {
+      timer: window.setTimeout(() => {
+        longPress.current = null;
+        dragControls.start(nativeEvent);
+      }, 180),
+      x: e.clientX,
+      y: e.clientY,
+    };
+  }
+
+  function handlePointerMove(e: ReactPointerEvent<HTMLLIElement>) {
+    const press = longPress.current;
+    if (!press) return;
+    if (Math.abs(e.clientX - press.x) > 6 || Math.abs(e.clientY - press.y) > 6) clearLongPress();
+  }
+
+  function handleKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>) {
+    if (!reorderable || !e.altKey || e.metaKey || e.ctrlKey) return;
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    onMove(e.key === 'ArrowUp' ? -1 : 1);
+  }
+
+  const hasActions = !editing && (canRename || canDelete);
+
+  return (
+    <Reorder.Item
+      value={col}
+      layout="position"
+      dragListener={reorderable && !isTouch && !editing}
+      dragControls={dragControls}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={clearLongPress}
+      onPointerCancel={clearLongPress}
+      {...clickGuard}
+      whileDrag={{ zIndex: 30, boxShadow: '0 12px 32px rgb(0 0 0 / 0.24)' }}
+      transition={{ type: 'spring', stiffness: 480, damping: 40 }}
+      className="group/col relative flex items-center"
+    >
+      {editing ? (
+        <div className="flex-1 px-1 py-0.5">
+          <input
+            ref={renameInputRef}
+            type="text"
+            value={editDraft}
+            maxLength={32}
+            aria-label={`Rename ${col.name}`}
+            onPointerDown={e => e.stopPropagation()}
+            onChange={e => onEditDraftChange(e.target.value)}
+            onBlur={onRenameCommit}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                onRenameCommit();
+              } else if (e.key === 'Escape') {
+                onRenameCancel();
+              }
+            }}
+            className="h-7 w-full rounded-full border border-border-strong bg-bg px-3 text-xs text-fg"
+          />
+        </div>
+      ) : (
+        <>
+          <NavItem
+            active={active}
+            icon={COLLECTION_ICONS[col.icon] ?? Folder}
+            label={col.name}
+            count={count}
+            countClassName={
+              hasActions
+                ? 'transition-opacity group-hover/col:opacity-0 group-focus-within/col:opacity-0'
+                : undefined
+            }
+            onKeyDown={handleKeyDown}
+            onClick={onNavigate}
+          />
+          {hasActions && (
+            <div className="absolute right-1.5 hidden items-center gap-0.5 group-hover/col:flex group-focus-within/col:flex">
+              {canRename && (
+                <button
+                  type="button"
+                  aria-label={`Rename ${col.name}`}
+                  onClick={onStartRename}
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-subtle transition-colors hover:bg-fg/10 hover:text-fg"
+                >
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              )}
+              {canDelete && (
+                <button
+                  type="button"
+                  aria-label={`Delete ${col.name}`}
+                  onClick={onDelete}
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-subtle transition-colors hover:bg-fg/10 hover:text-danger"
+                >
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </Reorder.Item>
+  );
+}
+
 export function Sidebar({
   view,
   counts,
@@ -112,6 +290,7 @@ export function Sidebar({
   onAddCollection,
   onRenameCollection,
   onDeleteCollection,
+  onReorderCollections,
   theme,
   onToggleTheme,
   onOpenSettings,
@@ -156,6 +335,20 @@ export function Sidebar({
   function submitRename(oldName: string) {
     onRenameCollection?.(oldName, editDraft);
     setEditingName(null);
+  }
+
+  function moveCollection(name: string, delta: -1 | 1) {
+    if (!onReorderCollections) return;
+    const index = collections.findIndex(c => c.name === name);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= collections.length) return;
+    const next = [...collections];
+    const a = next[index];
+    const b = next[target];
+    if (!a || !b) return;
+    next[index] = b;
+    next[target] = a;
+    onReorderCollections(next);
   }
 
   return (
@@ -253,80 +446,40 @@ export function Sidebar({
           </div>
         )}
 
-        <div className="space-y-0.5">
+        <Reorder.Group
+          axis="y"
+          values={collections}
+          onReorder={next => onReorderCollections?.(next)}
+          className="space-y-0.5"
+        >
           {collections.map(col => {
             const isProtected = col.name.toLowerCase() === 'general';
-            if (editingName === col.name) {
-              return (
-                <div key={col.name} className="px-1 py-0.5">
-                  <input
-                    ref={renameInputRef}
-                    type="text"
-                    value={editDraft}
-                    maxLength={32}
-                    aria-label={`Rename ${col.name}`}
-                    onChange={e => setEditDraft(e.target.value)}
-                    onBlur={() => submitRename(col.name)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        submitRename(col.name);
-                      } else if (e.key === 'Escape') {
-                        setEditingName(null);
-                      }
-                    }}
-                    className="h-7 w-full rounded-full border border-border-strong bg-bg px-3 text-xs text-fg"
-                  />
-                </div>
-              );
-            }
-
-            const hasActions = !isProtected && !!(onRenameCollection || onDeleteCollection);
             return (
-              <div key={col.name} className="group/col relative flex items-center">
-                <NavItem
-                  active={view === `category:${col.name}`}
-                  icon={COLLECTION_ICONS[col.icon] ?? Folder}
-                  label={col.name}
-                  count={counts.categories[col.name] ?? 0}
-                  countClassName={
-                    hasActions
-                      ? 'transition-opacity group-hover/col:opacity-0 group-focus-within/col:opacity-0'
-                      : undefined
-                  }
-                  onClick={() => onNavigate(`category:${col.name}`)}
-                />
-                {hasActions && (
-                  <div className="absolute right-1.5 hidden items-center gap-0.5 group-hover/col:flex group-focus-within/col:flex">
-                    {onRenameCollection && (
-                      <button
-                        type="button"
-                        aria-label={`Rename ${col.name}`}
-                        onClick={() => {
-                          setEditingName(col.name);
-                          setEditDraft(col.name);
-                        }}
-                        className="flex h-6 w-6 items-center justify-center rounded-full text-subtle transition-colors hover:bg-fg/10 hover:text-fg"
-                      >
-                        <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      </button>
-                    )}
-                    {onDeleteCollection && (
-                      <button
-                        type="button"
-                        aria-label={`Delete ${col.name}`}
-                        onClick={() => onDeleteCollection(col.name)}
-                        className="flex h-6 w-6 items-center justify-center rounded-full text-subtle transition-colors hover:bg-fg/10 hover:text-danger"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+              <CollectionRow
+                key={col.name}
+                col={col}
+                active={view === `category:${col.name}`}
+                count={counts.categories[col.name] ?? 0}
+                reorderable={!!onReorderCollections}
+                canRename={!isProtected && !!onRenameCollection}
+                canDelete={!isProtected && !!onDeleteCollection}
+                editing={editingName === col.name}
+                editDraft={editDraft}
+                renameInputRef={renameInputRef}
+                onNavigate={() => onNavigate(`category:${col.name}`)}
+                onStartRename={() => {
+                  setEditingName(col.name);
+                  setEditDraft(col.name);
+                }}
+                onDelete={() => onDeleteCollection?.(col.name)}
+                onEditDraftChange={setEditDraft}
+                onRenameCommit={() => submitRename(col.name)}
+                onRenameCancel={() => setEditingName(null)}
+                onMove={delta => moveCollection(col.name, delta)}
+              />
             );
           })}
-        </div>
+        </Reorder.Group>
       </nav>
 
       <div className="flex items-center gap-1 border-t border-border px-2 py-2">

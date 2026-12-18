@@ -85,4 +85,26 @@ describe('useCollections', () => {
     expect(result.current.collections.find(c => c.name === 'Bucket list')?.icon).toBe('bucket');
     expect(result.current.collections.find(c => c.name === 'Ideas')?.icon).toBe('star');
   });
+
+  it('reorders collections and rejects lists that are not a permutation', () => {
+    const { result } = renderHook(() => useCollections());
+
+    act(() => {
+      result.current.reorderCollections([...result.current.collections].reverse());
+    });
+    expect(result.current.collections.map(c => c.name)).toEqual([
+      'General',
+      'Urgent',
+      'Design',
+      'Personal',
+      'Work',
+    ]);
+
+    const before = result.current.collections;
+    act(() => {
+      result.current.reorderCollections(before.slice(0, 2));
+      result.current.reorderCollections([{ name: 'Ghost', icon: 'folder' }, ...before.slice(1)]);
+    });
+    expect(result.current.collections).toBe(before);
+  });
 });

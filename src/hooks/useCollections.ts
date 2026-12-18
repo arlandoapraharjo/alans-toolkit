@@ -118,12 +118,25 @@ export function useCollections() {
     [persist]
   );
 
+  const reorderCollections = useCallback(
+    (next: CollectionItem[]) => {
+      const current = collectionsRef.current;
+      if (next.length !== current.length) return;
+      const byName = new Map(current.map(c => [c.name, c]));
+      const ordered = next.map(c => byName.get(c.name));
+      if (ordered.some(c => !c)) return;
+      persist(ordered as CollectionItem[]);
+    },
+    [persist]
+  );
+
   return {
     collections,
     storageError,
     addCollection,
     renameCollection,
     deleteCollection,
+    reorderCollections,
     setCollections: persist,
   };
 }

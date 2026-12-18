@@ -5,6 +5,7 @@ import type { Priority, Todo } from '../../types/todo';
 import { cn } from '../../lib/utils';
 import { formatDue, isOverdue, todayISO } from '../../lib/date';
 import { emitDissolveFromElement } from '../../lib/pixelBurst';
+import { useDragClickGuard } from '../../hooks/useDragClickGuard';
 import { TaskDetail } from './TaskDetail';
 
 interface TaskRowProps {
@@ -41,6 +42,7 @@ export function TaskRow({
   onChange,
 }: TaskRowProps) {
   const dragControls = useDragControls();
+  const clickGuard = useDragClickGuard();
   const today = todayISO();
   const [isTouch] = useState(
     () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
@@ -76,10 +78,7 @@ export function TaskRow({
   }
 
   function handleGripPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
-    if (e.pointerType !== 'touch') {
-      dragControls.start(e);
-      return;
-    }
+    if (e.pointerType !== 'touch') return;
     clearLongPress();
     pressOrigin.current = { x: e.clientX, y: e.clientY };
     const nativeEvent = e.nativeEvent;
@@ -355,8 +354,9 @@ export function TaskRow({
       aria-current={selected ? 'true' : undefined}
       value={todo}
       id={`task-${todo.id}`}
-      dragListener={false}
+      dragListener={!isTouch}
       dragControls={dragControls}
+      {...clickGuard}
       layout="position"
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: 'auto' }}

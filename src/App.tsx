@@ -110,6 +110,7 @@ export default function App() {
     addCollection,
     renameCollection,
     deleteCollection,
+    reorderCollections,
     setCollections,
   } = useCollections();
   const storageError = todoStorageError || collectionStorageError;
@@ -423,6 +424,7 @@ export default function App() {
         onAddCollection={addCollection}
         onRenameCollection={handleRenameCollection}
         onDeleteCollection={handleDeleteCollection}
+        onReorderCollections={reorderCollections}
         theme={theme}
         onToggleTheme={toggleTheme}
         onOpenSettings={() => setSettingsOpen(true)}

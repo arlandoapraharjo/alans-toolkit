@@ -55,4 +55,33 @@ describe('Sidebar collection icons', () => {
     fireEvent.change(nextInput, { target: { value: 'Ideas 2' } });
     expect(screen.getByRole('button', { name: 'Collection icon: briefcase' })).toBeTruthy();
   });
+
+  it('reorders collections with Alt+Arrow keys', () => {
+    const onReorderCollections = vi.fn();
+    render(
+      <Sidebar
+        view="inbox"
+        counts={emptyCounts}
+        open={true}
+        onNavigate={vi.fn()}
+        onReorderCollections={onReorderCollections}
+        theme="dark"
+        onToggleTheme={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />
+    );
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Personal' }), {
+      key: 'ArrowUp',
+      altKey: true,
+    });
+    expect(onReorderCollections).toHaveBeenCalledTimes(1);
+    expect(onReorderCollections.mock.calls[0]?.[0].map((c: { name: string }) => c.name)).toEqual([
+      'Personal',
+      'Work',
+      'Design',
+      'Urgent',
+      'General',
+    ]);
+  });
 });
