@@ -55,12 +55,14 @@ function NavItem({
   icon: Icon,
   label,
   count,
+  countClassName,
   onClick,
 }: {
   active: boolean;
   icon: LucideIcon;
   label: string;
   count: number;
+  countClassName?: string;
   onClick: () => void;
 }) {
   return (
@@ -94,7 +96,7 @@ function NavItem({
       {count > 0 && (
         <RollingNumber
           value={count}
-          className="relative font-mono text-[11px] text-subtle"
+          className={cn('relative font-mono text-[11px] text-subtle', countClassName)}
         />
       )}
     </button>
@@ -198,7 +200,7 @@ export function Sidebar({
                 setManualIcon(false);
               }}
               aria-label="New collection"
-              className="flex h-5 w-5 items-center justify-center rounded-full text-subtle transition-colors hover:bg-surface-hover hover:text-fg"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-subtle transition-colors hover:bg-surface-hover hover:text-fg"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
             </button>
@@ -279,6 +281,7 @@ export function Sidebar({
               );
             }
 
+            const hasActions = !isProtected && !!(onRenameCollection || onDeleteCollection);
             return (
               <div key={col.name} className="group/col relative flex items-center">
                 <NavItem
@@ -286,10 +289,15 @@ export function Sidebar({
                   icon={COLLECTION_ICONS[col.icon] ?? Folder}
                   label={col.name}
                   count={counts.categories[col.name] ?? 0}
+                  countClassName={
+                    hasActions
+                      ? 'transition-opacity group-hover/col:opacity-0 group-focus-within/col:opacity-0'
+                      : undefined
+                  }
                   onClick={() => onNavigate(`category:${col.name}`)}
                 />
-                {!isProtected && (onRenameCollection || onDeleteCollection) && (
-                  <div className="absolute right-6 hidden items-center gap-0.5 bg-panel pl-1 group-hover/col:flex group-focus-within/col:flex">
+                {hasActions && (
+                  <div className="absolute right-1.5 hidden items-center gap-0.5 group-hover/col:flex group-focus-within/col:flex">
                     {onRenameCollection && (
                       <button
                         type="button"
@@ -298,9 +306,9 @@ export function Sidebar({
                           setEditingName(col.name);
                           setEditDraft(col.name);
                         }}
-                        className="flex h-5 w-5 items-center justify-center rounded-full text-subtle hover:bg-surface-hover hover:text-fg"
+                        className="flex h-6 w-6 items-center justify-center rounded-full text-subtle transition-colors hover:bg-fg/10 hover:text-fg"
                       >
-                        <Pencil className="h-3 w-3" strokeWidth={1.75} />
+                        <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
                       </button>
                     )}
                     {onDeleteCollection && (
@@ -308,9 +316,9 @@ export function Sidebar({
                         type="button"
                         aria-label={`Delete ${col.name}`}
                         onClick={() => onDeleteCollection(col.name)}
-                        className="flex h-5 w-5 items-center justify-center rounded-full text-subtle hover:bg-surface-hover hover:text-danger"
+                        className="flex h-6 w-6 items-center justify-center rounded-full text-subtle transition-colors hover:bg-fg/10 hover:text-danger"
                       >
-                        <Trash2 className="h-3 w-3" strokeWidth={1.75} />
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                       </button>
                     )}
                   </div>

@@ -301,7 +301,7 @@ export function TaskRow({
             requestDelete();
           }}
           className={cn(
-            'flex shrink-0 items-center justify-center rounded-full text-subtle transition-[opacity,background-color,color] duration-150 hover:bg-surface hover:text-danger focus-visible:opacity-100',
+            'flex shrink-0 items-center justify-center rounded-full text-subtle transition-[opacity,background-color,color] duration-150 hover:bg-fg/10 hover:text-danger focus-visible:opacity-100',
             isTouch
               ? 'h-11 w-11 opacity-100'
               : 'h-7 w-7 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',
