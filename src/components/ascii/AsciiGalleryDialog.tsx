@@ -1,4 +1,5 @@
-import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Ban, Check, Loader2, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { ASCII_PRESETS } from '../../lib/asciiGallery';
 import { importAsciiFile } from '../../lib/asciiImport';
@@ -6,6 +7,7 @@ import { DEFAULT_ASCII_SETTINGS } from '../../lib/asciiStorage';
 import type { AsciiBgMode, AsciiColorMode, AsciiSettings, ImportedAsciiItem } from '../../types/ascii';
 import { cn } from '../../lib/utils';
 import { Dialog } from '../ui/Dialog';
+import { Segmented, type SegmentedOption } from '../ui/Segmented';
 import { AsciiCanvas } from './AsciiCanvas';
 
 interface AsciiGalleryDialogProps {
@@ -20,6 +22,25 @@ interface AsciiGalleryDialogProps {
 
 const INK_SWATCHES = ['#8b87ff', '#3fb950', '#58a6ff', '#ff7b47', '#ececef'];
 const BG_SWATCHES = ['#0f0f11', '#07131e', '#051108', '#160b07', '#f5f3ee'];
+
+const COLOR_MODE_OPTIONS: readonly SegmentedOption<AsciiColorMode>[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'custom', label: 'Custom' },
+  { id: 'original', label: 'GIF colors' },
+];
+
+const BG_MODE_OPTIONS: readonly SegmentedOption<AsciiBgMode>[] = [
+  { id: 'theme', label: 'Theme' },
+  { id: 'adapt', label: 'Adapt to art' },
+  { id: 'custom', label: 'Custom' },
+];
+
+const CUSTOM_ROW_MOTION = {
+  initial: { height: 0, opacity: 0 },
+  animate: { height: 'auto', opacity: 1 },
+  exit: { height: 0, opacity: 0 },
+  transition: { duration: 0.16, ease: [0.2, 0, 0, 1] as const },
+};
 
 export function AsciiGalleryDialog({
   open,
@@ -38,6 +59,11 @@ export function AsciiGalleryDialog({
 
   const activeImported = importedItems.find(i => i.id === settings.activeId);
   const hasOriginalColors = Boolean(activeImported?.frameColors?.length);
+  const colorModeOptions = useMemo(
+    () =>
+      COLOR_MODE_OPTIONS.map(o => (o.id === 'original' ? { ...o, disabled: !hasOriginalColors } : o)),
+    [hasOriginalColors]
+  );
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -79,18 +105,6 @@ export function AsciiGalleryDialog({
     });
   }
 
-  const colorModes: { id: AsciiColorMode; label: string; disabled?: boolean }[] = [
-    { id: 'auto', label: 'Auto' },
-    { id: 'custom', label: 'Custom' },
-    { id: 'original', label: 'GIF colors', disabled: !hasOriginalColors },
-  ];
-
-  const bgModes: { id: AsciiBgMode; label: string }[] = [
-    { id: 'theme', label: 'Theme' },
-    { id: 'adapt', label: 'Adapt to art' },
-    { id: 'custom', label: 'Custom' },
-  ];
-
   return (
     <Dialog open={open} onClose={onClose} labelledBy={titleId} className="max-w-2xl">
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
@@ -114,7 +128,7 @@ export function AsciiGalleryDialog({
             type="button"
             disabled={importing}
             onClick={() => fileRef.current?.click()}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-accent px-2.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1.5 rounded-full bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
             {importing ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
@@ -127,7 +141,7 @@ export function AsciiGalleryDialog({
             type="button"
             onClick={onClose}
             aria-label="Close ASCII gallery"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -136,12 +150,12 @@ export function AsciiGalleryDialog({
 
       <div className="max-h-[44vh] space-y-3 overflow-y-auto p-4">
         {error && (
-          <p role="alert" className="rounded-md border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-xs text-danger">
+          <p role="alert" className="fade-in rounded-md border border-danger/30 bg-danger/10 px-2.5 py-1.5 text-xs text-danger">
             {error}
           </p>
         )}
         {notice && (
-          <p className="rounded-md border border-success/30 bg-success/10 px-2.5 py-1.5 text-xs text-success">
+          <p className="fade-in rounded-md border border-success/30 bg-success/10 px-2.5 py-1.5 text-xs text-success">
             {notice}
           </p>
         )}
@@ -152,7 +166,7 @@ export function AsciiGalleryDialog({
             onClick={() => selectPreset('off')}
             aria-pressed={settings.activeId === 'off'}
             className={cn(
-              'group relative flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
+              'group relative flex flex-col overflow-hidden rounded-md border text-left transition-[border-color,box-shadow]',
               settings.activeId === 'off'
                 ? 'border-accent ring-1 ring-accent'
                 : 'border-border hover:border-border-strong'
@@ -166,7 +180,7 @@ export function AsciiGalleryDialog({
                 <p className="truncate text-xs font-medium text-fg">Off</p>
                 <p className="truncate text-[10px] text-muted">Clean workspace</p>
               </div>
-              {settings.activeId === 'off' && <Check className="h-3.5 w-3.5 shrink-0 text-accent" />}
+              {settings.activeId === 'off' && <Check className="dot-pop h-3.5 w-3.5 shrink-0 text-accent" />}
             </div>
           </button>
 
@@ -176,7 +190,7 @@ export function AsciiGalleryDialog({
               <div
                 key={item.id}
                 className={cn(
-                  'group relative flex flex-col overflow-hidden rounded-lg border transition-colors',
+                  'group relative flex flex-col overflow-hidden rounded-md border transition-[border-color,box-shadow]',
                   active
                     ? 'border-accent ring-1 ring-accent'
                     : 'border-border hover:border-border-strong'
@@ -200,7 +214,7 @@ export function AsciiGalleryDialog({
                       paused={!open}
                       className="h-full w-full"
                     />
-                    <span className="absolute left-1.5 top-1.5 rounded bg-black/55 px-1.5 py-0.5 font-mono text-[9px] uppercase text-white">
+                    <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 font-mono text-[9px] uppercase text-white">
                       {item.sourceType}
                     </span>
                   </div>
@@ -211,14 +225,14 @@ export function AsciiGalleryDialog({
                         {item.frames.length} {item.frames.length === 1 ? 'frame' : 'frames'}
                       </p>
                     </div>
-                    {active && <Check className="h-3.5 w-3.5 shrink-0 text-accent" />}
+                    {active && <Check className="dot-pop h-3.5 w-3.5 shrink-0 text-accent" />}
                   </div>
                 </button>
                 <button
                   type="button"
                   aria-label={`Delete ${item.name}`}
                   onClick={() => void onDeleteItem(item.id)}
-                  className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded bg-black/60 text-white/80 opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 focus-visible:opacity-100"
+                  className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white/80 opacity-0 transition-opacity hover:text-danger group-hover:opacity-100 focus-visible:opacity-100"
                 >
                   <Trash2 className="h-3 w-3" strokeWidth={1.75} />
                 </button>
@@ -235,7 +249,7 @@ export function AsciiGalleryDialog({
                 onClick={() => selectPreset(preset.id)}
                 aria-pressed={active}
                 className={cn(
-                  'group relative flex flex-col overflow-hidden rounded-lg border text-left transition-colors',
+                  'group relative flex flex-col overflow-hidden rounded-md border text-left transition-[border-color,box-shadow]',
                   active
                     ? 'border-accent ring-1 ring-accent'
                     : 'border-border hover:border-border-strong'
@@ -258,7 +272,7 @@ export function AsciiGalleryDialog({
                     <p className="truncate text-xs font-medium text-fg">{preset.name}</p>
                     <p className="truncate text-[10px] text-muted">{preset.tagline}</p>
                   </div>
-                  {active && <Check className="h-3.5 w-3.5 shrink-0 text-accent" />}
+                  {active && <Check className="dot-pop h-3.5 w-3.5 shrink-0 text-accent" />}
                 </div>
               </button>
             );
@@ -270,87 +284,76 @@ export function AsciiGalleryDialog({
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <span className="text-[11px] font-medium text-muted">ASCII color</span>
-            <div className="flex flex-wrap items-center gap-1">
-              {colorModes.map(m => (
-                <button
-                  key={m.id}
-                  type="button"
-                  disabled={m.disabled}
-                  onClick={() => onChangeSettings({ ...settings, colorMode: m.id })}
-                  className={cn(
-                    'h-6 rounded-md border px-2 text-[11px] transition-colors disabled:opacity-40',
-                    settings.colorMode === m.id
-                      ? 'border-accent bg-accent/15 text-fg'
-                      : 'border-border bg-surface text-muted hover:text-fg'
-                  )}
-                >
-                  {m.label}
-                </button>
-              ))}
+            <Segmented
+              value={settings.colorMode}
+              options={colorModeOptions}
+              onChange={colorMode => onChangeSettings({ ...settings, colorMode })}
+              ariaLabel="ASCII color"
+              active={open}
+              small
+            />
+            <AnimatePresence initial={false}>
               {settings.colorMode === 'custom' && (
-                <div className="flex items-center gap-1 pl-1">
-                  <input
-                    type="color"
-                    aria-label="Custom ASCII color"
-                    value={settings.customInk}
-                    onChange={e => onChangeSettings({ ...settings, customInk: e.target.value })}
-                    className="h-6 w-6 cursor-pointer rounded border border-border bg-transparent p-0"
-                  />
-                  {INK_SWATCHES.map(hex => (
-                    <button
-                      key={hex}
-                      type="button"
-                      aria-label={`ASCII color ${hex}`}
-                      onClick={() => onChangeSettings({ ...settings, customInk: hex })}
-                      style={{ backgroundColor: hex }}
-                      className="h-4 w-4 rounded-sm border border-border-strong"
+                <motion.div key="custom-ink" {...CUSTOM_ROW_MOTION} className="overflow-hidden">
+                  <div className="flex items-center gap-1 pt-1.5">
+                    <input
+                      type="color"
+                      aria-label="Custom ASCII color"
+                      value={settings.customInk}
+                      onChange={e => onChangeSettings({ ...settings, customInk: e.target.value })}
+                      className="h-6 w-6 cursor-pointer rounded-full border border-border bg-transparent p-0"
                     />
-                  ))}
-                </div>
+                    {INK_SWATCHES.map(hex => (
+                      <button
+                        key={hex}
+                        type="button"
+                        aria-label={`ASCII color ${hex}`}
+                        onClick={() => onChangeSettings({ ...settings, customInk: hex })}
+                        style={{ backgroundColor: hex }}
+                        className="h-4 w-4 rounded-full border border-border-strong"
+                      />
+                    ))}
+                  </div>
+                </motion.div>
               )}
-            </div>
+            </AnimatePresence>
           </div>
 
           <div className="space-y-1.5">
             <span className="text-[11px] font-medium text-muted">Background color</span>
-            <div className="flex flex-wrap items-center gap-1">
-              {bgModes.map(m => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => onChangeSettings({ ...settings, bgMode: m.id })}
-                  className={cn(
-                    'h-6 rounded-md border px-2 text-[11px] transition-colors',
-                    settings.bgMode === m.id
-                      ? 'border-accent bg-accent/15 text-fg'
-                      : 'border-border bg-surface text-muted hover:text-fg'
-                  )}
-                >
-                  {m.label}
-                </button>
-              ))}
+            <Segmented
+              value={settings.bgMode}
+              options={BG_MODE_OPTIONS}
+              onChange={bgMode => onChangeSettings({ ...settings, bgMode })}
+              ariaLabel="Background color"
+              active={open}
+              small
+            />
+            <AnimatePresence initial={false}>
               {settings.bgMode === 'custom' && (
-                <div className="flex items-center gap-1 pl-1">
-                  <input
-                    type="color"
-                    aria-label="Custom background color"
-                    value={settings.customBg}
-                    onChange={e => onChangeSettings({ ...settings, customBg: e.target.value })}
-                    className="h-6 w-6 cursor-pointer rounded border border-border bg-transparent p-0"
-                  />
-                  {BG_SWATCHES.map(hex => (
-                    <button
-                      key={hex}
-                      type="button"
-                      aria-label={`Background color ${hex}`}
-                      onClick={() => onChangeSettings({ ...settings, customBg: hex })}
-                      style={{ backgroundColor: hex }}
-                      className="h-4 w-4 rounded-sm border border-border-strong"
+                <motion.div key="custom-bg" {...CUSTOM_ROW_MOTION} className="overflow-hidden">
+                  <div className="flex items-center gap-1 pt-1.5">
+                    <input
+                      type="color"
+                      aria-label="Custom background color"
+                      value={settings.customBg}
+                      onChange={e => onChangeSettings({ ...settings, customBg: e.target.value })}
+                      className="h-6 w-6 cursor-pointer rounded-full border border-border bg-transparent p-0"
                     />
-                  ))}
-                </div>
+                    {BG_SWATCHES.map(hex => (
+                      <button
+                        key={hex}
+                        type="button"
+                        aria-label={`Background color ${hex}`}
+                        onClick={() => onChangeSettings({ ...settings, customBg: hex })}
+                        style={{ backgroundColor: hex }}
+                        className="h-4 w-4 rounded-full border border-border-strong"
+                      />
+                    ))}
+                  </div>
+                </motion.div>
               )}
-            </div>
+            </AnimatePresence>
           </div>
         </div>
 
@@ -395,7 +398,7 @@ export function AsciiGalleryDialog({
           <button
             type="button"
             onClick={() => onChangeSettings(DEFAULT_ASCII_SETTINGS)}
-            className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-surface px-2 text-[11px] text-muted transition-colors hover:text-fg"
+            className="inline-flex h-6 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-[11px] text-muted transition-colors hover:text-fg"
           >
             <RotateCcw className="h-3 w-3" strokeWidth={1.75} />
             Reset

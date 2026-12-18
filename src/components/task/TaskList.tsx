@@ -227,7 +227,7 @@ export function TaskList({
           <button
             type="button"
             onClick={empty.run}
-            className="h-8 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
+            className="h-8 rounded-full bg-accent px-4 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
           >
             {empty.action}
           </button>
@@ -235,7 +235,7 @@ export function TaskList({
             <button
               type="button"
               onClick={onLoadSamples}
-              className="h-8 rounded-md border border-border bg-bg px-3 text-xs font-medium text-fg transition-colors hover:bg-surface-hover"
+              className="h-8 rounded-full border border-border bg-bg px-4 text-xs font-medium text-fg transition-colors hover:bg-surface-hover"
             >
               Load sample tasks
             </button>

@@ -26,7 +26,7 @@ export function TopBar({
         type="button"
         onClick={onOpenSidebar}
         aria-label="Open sidebar"
-        className="flex h-11 w-11 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-8 sm:w-8 min-[900px]:hidden"
+        className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-8 sm:w-8 min-[900px]:hidden"
       >
         <Menu className="h-4 w-4" strokeWidth={1.75} />
       </button>
@@ -57,14 +57,14 @@ export function TopBar({
             }}
             placeholder="Search"
             aria-label="Search tasks"
-            className="h-7 w-32 rounded-md border border-border bg-bg pl-7 pr-6 text-xs text-fg placeholder:text-subtle transition-[width] focus:w-48 sm:w-40 sm:focus:w-60 [&::-webkit-search-cancel-button]:hidden"
+            className="h-7 w-32 rounded-full border border-border bg-bg pl-7 pr-6 text-xs text-fg placeholder:text-subtle transition-[width] focus:w-48 sm:w-40 sm:focus:w-60 [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
               type="button"
               onClick={() => onQueryChange('')}
               aria-label="Clear search"
-              className="absolute right-1.5 flex h-4 w-4 items-center justify-center rounded text-subtle hover:text-fg"
+              className="absolute right-1.5 flex h-4 w-4 items-center justify-center rounded-full text-subtle hover:text-fg"
             >
               <X className="h-3 w-3" strokeWidth={2} />
             </button>
@@ -76,7 +76,7 @@ export function TopBar({
             type="button"
             onClick={onOpenGallery}
             aria-label="Open ASCII gallery"
-            className="flex h-7 items-center gap-1.5 rounded-md border border-border px-2 text-[11px] text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            className="flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-[11px] text-muted transition-colors hover:bg-surface-hover hover:text-fg"
           >
             <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span className="hidden sm:inline">ASCII</span>
@@ -86,7 +86,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenPalette}
-          className="hidden h-7 items-center gap-1.5 rounded-md border border-border px-2 text-[11px] text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:flex"
+          className="hidden h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-[11px] text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:flex"
         >
           <Command className="h-3 w-3" strokeWidth={2} />
           <span className="font-mono">K</span>

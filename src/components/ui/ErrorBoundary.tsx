@@ -49,14 +49,14 @@ export class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={() => exportTodos(readStoredTodos())}
-              className="h-8 rounded-md border border-border bg-bg px-3 text-xs font-medium text-fg transition-colors hover:bg-surface-hover"
+              className="h-8 rounded-full border border-border bg-bg px-3.5 text-xs font-medium text-fg transition-colors hover:bg-surface-hover"
             >
               Export JSON
             </button>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="h-8 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
+              className="h-8 rounded-full bg-accent px-3.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
             >
               Reload
             </button>

@@ -118,7 +118,8 @@ export function TaskRow({
           }
         }}
         className={cn(
-          'relative flex min-h-11 items-center gap-2 rounded-lg border px-3 pr-2 transition-colors sm:gap-2.5',
+          'relative flex min-h-11 items-center gap-2 border px-3 pr-2 transition-colors sm:gap-2.5',
+          open ? 'rounded-t-lg rounded-b-none' : 'rounded-lg',
           selected
             ? 'border-accent/45 bg-surface-hover'
             : 'border-border bg-surface hover:border-border-strong hover:bg-surface-hover'
@@ -128,14 +129,17 @@ export function TaskRow({
           <span
             key={`wash-${pulse}`}
             aria-hidden
-            className="row-wash pointer-events-none absolute inset-0 rounded-lg bg-accent/10"
+            className={cn(
+              'row-wash pointer-events-none absolute inset-0 bg-accent/10',
+              open ? 'rounded-t-lg' : 'rounded-lg'
+            )}
           />
         )}
         {selected && (
           <motion.span
             layoutId="task-selected"
             transition={{ type: 'spring', stiffness: 480, damping: 38 }}
-            className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent"
+            className="absolute inset-y-2.5 left-1 w-0.5 rounded-full bg-accent"
             aria-hidden
           />
         )}
@@ -180,7 +184,7 @@ export function TaskRow({
                 : { duration: 0.14 }
             }
             className={cn(
-              'relative flex h-4 w-4 items-center justify-center rounded-sm border transition-colors',
+              'relative flex h-4 w-4 items-center justify-center rounded-xs border transition-colors',
               todo.completed
                 ? 'border-accent bg-accent text-accent-fg'
                 : 'border-border-strong hover:border-muted'
@@ -190,7 +194,7 @@ export function TaskRow({
               <span
                 key={`ring-${pulse}`}
                 aria-hidden
-                className="check-ring pointer-events-none absolute -inset-px rounded-md border border-accent"
+                className="check-ring pointer-events-none absolute -inset-px rounded-xs border border-accent"
               />
             )}
             <svg
@@ -297,7 +301,7 @@ export function TaskRow({
             requestDelete();
           }}
           className={cn(
-            'flex shrink-0 items-center justify-center rounded-md text-subtle transition-[opacity,background-color,color] duration-150 hover:bg-surface hover:text-danger focus-visible:opacity-100',
+            'flex shrink-0 items-center justify-center rounded-full text-subtle transition-[opacity,background-color,color] duration-150 hover:bg-surface hover:text-danger focus-visible:opacity-100',
             isTouch
               ? 'h-11 w-11 opacity-100'
               : 'h-7 w-7 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100',

@@ -15,7 +15,7 @@ gradients, or color.
 5. **Motion explains, never decorates.** Movement only when something appears, moves, or leaves.
 6. **Keyboard is a first-class pointer.** Every hover affordance has a key, and a visible focus ring.
 
-Banned: gradients, glassmorphism, neon, glows, animated backgrounds, emoji, pill-shaped buttons,
+Banned: gradients, glassmorphism, neon, glows, animated backgrounds, emoji, arbitrary corner radii,
 rainbow category colors, shadows on list rows, tooltip on every icon.
 
 ---
@@ -50,30 +50,30 @@ Components use token utilities (`bg-surface`, `text-muted`), never raw `zinc-*` 
 
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `bg` | `#0f0f11` | `#fbfbfa` | App background, main pane |
-| `panel` | `#0b0b0d` | `#f4f4f2` | Sidebar, top bar |
-| `surface` | `#161619` | `#ffffff` | Composer, menus, dialogs |
-| `surface-hover` | `#1c1c21` | `#eeeeeb` | Row hover, sidebar hover |
-| `border` | `#26262c` | `#e4e4e1` | All 1px separators |
-| `border-strong` | `#36363e` | `#d0d0cc` | Inputs, focus-adjacent edges |
-| `fg` | `#ececef` | `#191919` | Primary text |
-| `muted` | `#a2a2ad` | `#5f5f68` | Secondary text, meta |
-| `subtle` | `#71717c` | `#8a8a93` | Placeholders, disabled, hints |
-| `accent` | `#8b87ff` | `#5b57e0` | Selection, links, primary button |
-| `accent-hover` | `#a5a1ff` | `#4a46cc` | Hover state |
+| `bg` | `#0f0f11` | `#eeece6` | App background, main pane |
+| `panel` | `#0b0b0d` | `#e7e4dc` | Sidebar, top bar |
+| `surface` | `#161619` | `#f7f5ef` | Composer, menus, dialogs |
+| `surface-hover` | `#1c1c21` | `#e0ddd5` | Row hover, sidebar hover |
+| `border` | `#26262c` | `#cbc7bd` | All 1px separators |
+| `border-strong` | `#36363e` | `#8c877b` | Inputs, focus-adjacent edges |
+| `fg` | `#ececef` | `#1f1e1b` | Primary text |
+| `muted` | `#a2a2ad` | `#54524c` | Secondary text, meta |
+| `subtle` | `#71717c` | `#635f58` | Placeholders, disabled, hints |
+| `accent` | `#8b87ff` | `#524ec4` | Selection, links, primary button |
+| `accent-hover` | `#a5a1ff` | `#4541ad` | Hover state |
 | `accent-fg` | `#101014` | `#ffffff` | Text on accent |
-| `success` | `#3fb950` | `#1a7f37` | "All done", import success |
-| `warning` | `#d29922` | `#9a6700` | Medium priority dot, quota warning |
-| `danger` | `#f85149` | `#cf222e` | High priority, destructive actions |
-| `focus` | `#8b87ff` | `#5b57e0` | Focus ring only (2px, 2px offset) |
+| `success` | `#3fb950` | `#1a6b31` | "All done", import success |
+| `warning` | `#d29922` | `#855800` | Medium priority dot, quota warning |
+| `danger` | `#f85149` | `#b3262d` | High priority, destructive actions |
+| `focus` | `#8b87ff` | `#524ec4` | Focus ring only (2px, 2px offset) |
 
 Rules:
 - Priority is a **7px dot + text where space allows**: high = danger, medium = warning, low = subtle.
   Never three bright colors competing in a row.
-- Collections carry no color. The sidebar icon is `text-subtle`; the active row gets
-  `surface-hover` + `text-fg`.
-- Accent is never used for decoration — not for icons, not for category chips, not for progress
-  except the single progress bar.
+- Collections carry no color. The sidebar icon is `text-subtle` at rest; the active nav pill gets
+  `surface-hover`, `text-fg`, and its icon becomes the single accent mark.
+- Accent is never used for decoration — only selection (active nav icon, selected task bar), focus,
+  links, and the primary action; not category chips or decorative icons.
 
 ### Typography
 
@@ -102,16 +102,39 @@ Reading family for note body: `ui-serif, Georgia, Cambria, "Times New Roman", se
 - Between sections in the main column: 32px. Between page title and list: 20px.
 - No arbitrary values (`p-[13px]`) — if a value isn't on the scale, the design is wrong.
 
-### Radius
+### Shape / Radius
 
-| Token | Value | Use |
-|---|---|---|
-| `rounded-sm` | 4px | Checkbox, kbd, small chips |
-| `rounded-md` | 6px | Buttons, inputs, sidebar rows, task rows |
-| `rounded-lg` | 8px | Composer, menus, popovers |
-| `rounded-xl` | 12px | Dialogs, toasts |
+Roundedness follows Google's Material 3 shape scale: each surface takes a step based on its size
+and role instead of one universal radius. Pills are intentional for interactive controls; larger
+containers step down through 16, 12, 8, and 4px.
 
-No full pills except the progress bar. Buttons are rectangles with 6px corners.
+| Utility | Token | Value | Use |
+|---|---|---|---|
+| `rounded-xs` | `--radius-xs` | 4px | Checkboxes, kbd, inline check rings |
+| `rounded-sm` | `--radius-sm` | 8px | Small inline fields (subtask, extracted-task inputs) |
+| `rounded-md` | `--radius-md` | 12px | Section cards, popover fields, notes, menu options |
+| `rounded-lg` | `--radius-lg` | 16px | Composer, task rows/detail, menus, gallery cards, toasts |
+| `rounded-xl` | `--radius-xl` | 28px | Dialogs, command palette, error card |
+| `rounded-full` | Tailwind default | pill | Buttons, chips, search/sidebar/settings inputs, icon buttons, nav items, tags, progress |
+
+Rules:
+- **Concentric corners:** inner radius = outer radius − padding/gap. Example: a menu is
+  `rounded-lg` (16px) with `p-1` (4px), so its options are `rounded-md` (12px). Segmented controls
+  and their thumb are both full pills. Never nest two surfaces with the same radius.
+- Dialog at 28px with `p-4` content carries 12px cards inside it.
+- Checkboxes stay soft-square at 4px; do not turn selection boxes into circles.
+- Material 3 Expressive adds 20/32/48px steps for larger expressive surfaces; add a token when a
+  component actually needs one rather than inventing an arbitrary value.
+
+References:
+- Material Design 3 — Shape overview: https://m3.material.io/styles/shape/overview
+- Material Design 3 — Corner radius scale: https://m3.material.io/styles/shape/corner-radius-scale
+- 9to5Google — Material 3 Expressive rollout (pill controls and rounded containers):
+  https://9to5google.com/2025/09/08/google-material-3-expressive-redesign/
+- Brainy Papers — Corner radius UI design (size-based scale and concentric nesting):
+  https://brainy.ink/paper/corner-radius-ui-design
+- Setproduct — Material 3 Expressive guide (20/32/48px expansion):
+  https://www.setproduct.com/blog/material-3-expressive-guide
 
 ### Elevation
 
@@ -178,17 +201,17 @@ always paired with text or an `aria-label`.
 | Ghost | transparent | `muted` → `fg` | none | Toolbar/icon actions |
 | Danger ghost | transparent | `danger` | none | Delete, Clear completed |
 
-Sizes: `sm` 28px h / 12px pad, `md` 32px h / 12px pad. Radius 6. Weight 500, 13px.
+Sizes: `sm` 28px h / 12px pad, `md` 32px h / 12px pad. Full pill radius. Weight 500, 13px.
 Disabled: opacity 50, `cursor-not-allowed`, no hover change. Loading: spinner replaces leading icon.
 
 ### IconButton
-28×28 (36×36 on touch), radius 6. Icon 14px. Ghost by default. `aria-label` required.
+28×28 (36×36 on touch), full pill radius. Icon 14px. Ghost by default. `aria-label` required.
 Hover: `surface-hover`. Active: `surface`. Focus: ring.
 
 ### SidebarItem
-30px height, 6px radius, 8px horizontal pad, 10px gap. `text-sm` (13px), `text-muted`.
-States: hover `surface-hover`; **active** `surface-hover` + `text-fg` + 2px accent bar on the
-left edge (inside the radius); count right-aligned in mono 11px `subtle`.
+30px height, full pill radius, 12px horizontal pad, 10px gap. `text-sm` (13px), `text-muted`.
+States: hover `surface-hover`; **active** is a `surface-hover` pill with `text-fg` and an accent
+icon; count right-aligned in mono 11px `subtle`.
 Section labels: 11px `subtle`, 8px top margin, no uppercase.
 The sidebar is the only place counts appear twice (smart list + collection), and that is fine.
 
@@ -209,22 +232,24 @@ Layout: grip (16, visible on hover only) · checkbox · title (flex) · meta · 
 - Actions: edit, delete. Opacity 100 on hover/focus-within, 60 at rest on touch.
 
 ### TaskDetail (inline, not a modal)
-Expands under the row, `surface` background, 8px radius, 1px border, 16px padding, 12px gap.
+Expands under the row, `surface` background, bottom corners 16px matching the open row, 1px
+border, 12px padding, 12px gap.
 Fields: note textarea (serif 15/26, auto-grow, no visible border until focus), then a quiet row
 of native `<input type="date">`, estimate select, priority select, collection select.
 `Esc` collapses. "Delete" bottom-left in danger ghost. No Save button — autosave + "Saved" text
 that fades after 1.5s.
 
 ### Composer
-Always visible at the top of the list. A single bordered box (`surface`, `border`, radius 8).
-Row 1: `+` icon, input (`text-sm`, 44px), `Add` primary button on the right.
+Always visible at the top of the list. A single bordered box (`surface`, `border`, 16px radius).
+Row 1: `+` icon, input (`text-sm`, 44px), pill `Add` primary button on the right.
 Row 2 (revealed on focus or when values exist): collection · due · estimate · priority chips.
-Chips are 24px height, radius 4, `surface-hover` at rest, `accent` 12% + accent text when set.
+Chips are 24px height, full pill radius, `surface-hover` at rest, `accent` 12% + accent text when set.
 `⌘Enter` opens the paste-notes panel (textarea + "Extract tasks" / "Add all" preview).
 No mode tabs, no "Single task vs AI" toggle.
 
 ### TextField / Select / DateInput
-Height 32, radius 6, `bg-bg`, 1px `border-strong`. Focus: border `accent` + ring. Placeholder
+Height 32, full pill radius for single-line controls; note textareas are 12px (`rounded-md`).
+`bg-bg`, 1px `border-strong`. Focus: border `accent` + ring. Placeholder
 `subtle`. Labels are 12px `muted` above the field, never floating, never placeholder-as-label.
 
 ### SearchField
@@ -233,19 +258,19 @@ Focus expands width from 160 → 240 (no layout shift: reserve the space on desk
 
 ### Dialog (native `<dialog>`)
 Use the platform element with `showModal()`: backdrop, Esc, focus containment, and inert
-background for free. 12px radius, `surface`, 1px border, max 480px (settings) / 640px (palette).
+background for free. 28px radius, `surface`, 1px border, max 480px (settings) / 640px (palette).
 Header: 15px/600 title, 12px muted description, 28px close IconButton.
 Footer: right-aligned Secondary + Primary. Destructive confirmations replace the primary with
 a danger button and require a second click; no typed confirmations.
 
 ### CommandPalette
-Anchored 15% from the top, 640px max, 8px radius, border, one shadow. Input row 44px.
-Results grouped: Destinations · Actions · Tasks. Row 36px, selected row `surface-hover`,
-left 2px accent bar, 12px muted shortcut on the right. Empty result: one line, no illustration.
+Anchored 15% from the top, 640px max, 28px dialog radius, border, one shadow. Search input is a
+full pill. Results grouped: Destinations · Actions · Tasks. Rows 36px, 12px radius, selected row
+`surface-hover` + 2px accent bar, 12px muted shortcut on the right. Empty result: one line.
 Footer: 11px mono `↑↓ navigate · ↵ open · esc close`.
 
 ### Toast
-Bottom-left (not center), 8px radius, `surface`, border, one shadow. 13px text + one action
+Bottom-left (not center), 16px radius, `surface`, border, one shadow. 13px text + one action
 (`Undo`). 6s, pauses on hover/focus. `role="status"` + `aria-live="polite"`. Max one visible;
 a new toast replaces the old.
 
@@ -257,16 +282,16 @@ Centered in the content column, 240px max, no card, no border. 20px icon `subtle
 - "No results for “{q}”" → "Clear search"
 
 ### Progress
-3px track `border`, fill `accent`, radius 2, no animation on mount beyond a 180ms width ease.
+3px track `border`, fill `accent`, full pill radius, no animation on mount beyond a 180ms width ease.
 Shown only on Inbox and collections, never on Completed/search.
 
 ### Kbd
-11px mono, 4px radius, `surface-hover`, 1px border, 2px 5px padding, `subtle` text.
+11px mono, 4px radius (`rounded-xs`), `surface-hover`, 1px border, 2px 5px padding, `subtle` text.
 Only show a shortcut when it actually exists.
 
 ### Tooltip
 Use sparingly: icon-only controls and truncated titles. Delay 400ms, 11px, `surface`,
-1px border, 6px radius, no arrow. Never wrap a button that already has a visible label.
+1px border, 8px radius, no arrow. Never wrap a button that already has a visible label.
 
 ---
 
@@ -277,7 +302,7 @@ Use sparingly: icon-only controls and truncated titles. Delay 400ms, 11px, `surf
 | Hover | Background shifts one step. Never scale, lift, or glow. |
 | Focus | `2px` ring in `focus`, `2px` offset, always visible — not only on some elements. |
 | Active/pressed | Background one step darker; no scale bounce. |
-| Selected | `surface-hover` + 2px accent bar; must be visible without hover. |
+| Selected | `surface-hover`; task rows and palette options add a 2px accent bar, sidebar nav uses an accent icon. Must be visible without hover. |
 | Disabled | 50% opacity, no pointer events, `aria-disabled`. |
 | Loading | Inline spinner + "Extracting…" text; never a full-screen overlay. |
 | Error | 13px `danger` text next to the control; one sentence, what to do next. |

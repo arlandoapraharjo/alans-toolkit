@@ -89,7 +89,7 @@ export function EstimateCombobox({
           }
         }}
         className={cn(
-          'inline-flex h-7 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2 text-xs transition-colors hover:border-subtle hover:text-fg',
+          'inline-flex h-7 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-2.5 text-xs transition-colors hover:border-subtle hover:text-fg',
           value ? 'font-mono text-fg' : 'text-muted',
           className
         )}

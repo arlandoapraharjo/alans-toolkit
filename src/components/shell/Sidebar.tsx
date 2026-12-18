@@ -69,7 +69,7 @@ function NavItem({
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'group relative flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 text-[13px] transition-colors sm:min-h-0 sm:h-[30px]',
+        'group relative flex min-h-11 w-full items-center gap-2.5 rounded-full px-2.5 text-[13px] transition-colors sm:min-h-0 sm:h-[30px]',
         active
           ? 'text-fg'
           : 'text-muted hover:bg-surface-hover hover:text-fg'
@@ -79,20 +79,15 @@ function NavItem({
         <motion.span
           layoutId="sidebar-active-bg"
           transition={{ type: 'spring', stiffness: 480, damping: 40 }}
-          className="absolute inset-0 rounded-md bg-surface-hover"
-          aria-hidden
-        />
-      )}
-      {active && (
-        <motion.span
-          layoutId="sidebar-active"
-          transition={{ type: 'spring', stiffness: 480, damping: 40 }}
-          className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent"
+          className="absolute inset-0 rounded-full bg-surface-hover"
           aria-hidden
         />
       )}
       <Icon
-        className="relative h-4 w-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-6 group-hover:scale-110"
+        className={cn(
+          'relative h-4 w-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-6 group-hover:scale-110',
+          active && 'text-accent'
+        )}
         strokeWidth={1.75}
       />
       <span className="relative flex-1 truncate text-left">{label}</span>
@@ -171,7 +166,7 @@ export function Sidebar({
       )}
     >
       <div className="flex h-11 shrink-0 items-center gap-2 px-4">
-        <div className="flex h-5 w-5 items-center justify-center rounded bg-accent text-accent-fg">
+        <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-fg">
           <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
         </div>
         <span className="text-[13px] font-semibold tracking-tight">Overclocked</span>
@@ -203,7 +198,7 @@ export function Sidebar({
                 setManualIcon(false);
               }}
               aria-label="New collection"
-              className="flex h-5 w-5 items-center justify-center rounded text-subtle transition-colors hover:bg-surface-hover hover:text-fg"
+              className="flex h-5 w-5 items-center justify-center rounded-full text-subtle transition-colors hover:bg-surface-hover hover:text-fg"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
             </button>
@@ -224,7 +219,7 @@ export function Sidebar({
                   ] ?? 'folder'
                 );
               }}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border bg-bg text-muted hover:text-fg"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-bg text-muted hover:text-fg"
             >
               {(() => {
                 const Icon = COLLECTION_ICONS[newIcon];
@@ -251,7 +246,7 @@ export function Sidebar({
                   setCreating(false);
                 }
               }}
-              className="h-7 min-w-0 flex-1 rounded-md border border-border bg-bg px-2 text-xs text-fg placeholder:text-subtle"
+              className="h-7 min-w-0 flex-1 rounded-full border border-border bg-bg px-3 text-xs text-fg placeholder:text-subtle"
             />
           </div>
         )}
@@ -278,7 +273,7 @@ export function Sidebar({
                         setEditingName(null);
                       }
                     }}
-                    className="h-7 w-full rounded-md border border-border-strong bg-bg px-2 text-xs text-fg"
+                    className="h-7 w-full rounded-full border border-border-strong bg-bg px-3 text-xs text-fg"
                   />
                 </div>
               );
@@ -303,7 +298,7 @@ export function Sidebar({
                           setEditingName(col.name);
                           setEditDraft(col.name);
                         }}
-                        className="flex h-5 w-5 items-center justify-center rounded text-subtle hover:bg-surface-hover hover:text-fg"
+                        className="flex h-5 w-5 items-center justify-center rounded-full text-subtle hover:bg-surface-hover hover:text-fg"
                       >
                         <Pencil className="h-3 w-3" strokeWidth={1.75} />
                       </button>
@@ -313,7 +308,7 @@ export function Sidebar({
                         type="button"
                         aria-label={`Delete ${col.name}`}
                         onClick={() => onDeleteCollection(col.name)}
-                        className="flex h-5 w-5 items-center justify-center rounded text-subtle hover:bg-surface-hover hover:text-danger"
+                        className="flex h-5 w-5 items-center justify-center rounded-full text-subtle hover:bg-surface-hover hover:text-danger"
                       >
                         <Trash2 className="h-3 w-3" strokeWidth={1.75} />
                       </button>
@@ -332,7 +327,7 @@ export function Sidebar({
           whileTap={{ scale: 0.9 }}
           onClick={e => runThemeTransition(getTransitionOrigin(e), onToggleTheme)}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="flex h-11 w-11 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-7 sm:w-7"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-8 sm:w-8"
         >
           <AnimatePresence mode="wait" initial={false}>
             {theme === 'dark' ? (
@@ -364,7 +359,7 @@ export function Sidebar({
           type="button"
           onClick={onOpenSettings}
           aria-label="Settings"
-          className="flex h-11 w-11 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-7 sm:w-7"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-8 sm:w-8"
         >
           <Settings className="h-4 w-4" strokeWidth={1.75} />
         </button>

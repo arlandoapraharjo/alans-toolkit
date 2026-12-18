@@ -7,6 +7,13 @@
   --font-mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
   --font-reading: ui-serif, Georgia, Cambria, "Times New Roman", serif;
 
+  /* Material 3 shape scale: xs 4 / sm 8 / md 12 / lg 16 / xl 28, plus rounded-full. */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.75rem;
+
   --color-bg: var(--bg);
   --color-panel: var(--panel);
   --color-surface: var(--surface);
@@ -26,22 +33,22 @@
 }
 
 :root {
-  --bg: #fbfbfa;
-  --panel: #f4f4f2;
-  --surface: #ffffff;
-  --surface-hover: #eeeeeb;
-  --border: #e4e4e1;
-  --border-strong: #d0d0cc;
-  --fg: #191919;
-  --muted: #5f5f68;
-  --subtle: #6c6c75;
-  --accent: #5b57e0;
-  --accent-hover: #4a46cc;
+  --bg: #eeece6;
+  --panel: #e7e4dc;
+  --surface: #f7f5ef;
+  --surface-hover: #e0ddd5;
+  --border: #cbc7bd;
+  --border-strong: #8c877b;
+  --fg: #1f1e1b;
+  --muted: #54524c;
+  --subtle: #635f58;
+  --accent: #524ec4;
+  --accent-hover: #4541ad;
   --accent-fg: #ffffff;
-  --success: #1a7f37;
-  --warning: #9a6700;
-  --danger: #cf222e;
-  --focus: #5b57e0;
+  --success: #1a6b31;
+  --warning: #855800;
+  --danger: #b3262d;
+  --focus: #524ec4;
   color-scheme: light;
 }
 
@@ -264,39 +271,39 @@ html:active-view-transition-type(back) [data-vt-content] {
   mix-blend-mode: normal;
 }
 html:active-view-transition-type(forward)::view-transition-old(workspace) {
-  animation: vt-out-left 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vt-out-up 180ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 html:active-view-transition-type(forward)::view-transition-new(workspace) {
-  animation: vt-in-right 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vt-in-up 180ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 html:active-view-transition-type(back)::view-transition-old(workspace) {
-  animation: vt-out-right 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vt-out-down 180ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 html:active-view-transition-type(back)::view-transition-new(workspace) {
-  animation: vt-in-left 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vt-in-down 180ms cubic-bezier(0.2, 0, 0, 1) both;
 }
-@keyframes vt-out-left {
+@keyframes vt-out-up {
   to {
     opacity: 0;
-    transform: translateX(-12px);
+    transform: translateY(-20px);
   }
 }
-@keyframes vt-in-right {
+@keyframes vt-in-up {
   from {
     opacity: 0;
-    transform: translateX(12px);
+    transform: translateY(20px);
   }
 }
-@keyframes vt-out-right {
+@keyframes vt-out-down {
   to {
     opacity: 0;
-    transform: translateX(12px);
+    transform: translateY(20px);
   }
 }
-@keyframes vt-in-left {
+@keyframes vt-in-down {
   from {
     opacity: 0;
-    transform: translateX(-12px);
+    transform: translateY(-20px);
   }
 }
 

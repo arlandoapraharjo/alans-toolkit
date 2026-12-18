@@ -199,26 +199,30 @@ export function CommandPalette({
         Command palette
       </h2>
 
-      <div className="flex items-center gap-2.5 border-b border-border px-4">
-        <Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} />
-        <input
-          ref={inputRef}
-          type="text"
-          role="combobox"
-          aria-expanded={true}
-          aria-controls={listId}
-          aria-activedescendant={activeIndex >= 0 ? `${listId}-opt-${activeIndex}` : undefined}
-          value={query}
-          onChange={e => {
-            setQuery(e.target.value);
-            setIndex(0);
-          }}
-          onKeyDown={handleKeys}
-          placeholder="Search tasks or run a command…"
-          aria-label="Search tasks or commands"
-          className="h-11 flex-1 bg-transparent text-sm placeholder:text-subtle"
-        />
-        <kbd className="font-mono text-xs text-muted">esc</kbd>
+      <div className="flex items-center gap-2 px-3 pt-3">
+        <div className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-border bg-bg px-3.5 transition-colors focus-within:border-accent/60">
+          <Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} />
+          <input
+            ref={inputRef}
+            type="text"
+            role="combobox"
+            aria-expanded={true}
+            aria-controls={listId}
+            aria-activedescendant={activeIndex >= 0 ? `${listId}-opt-${activeIndex}` : undefined}
+            value={query}
+            onChange={e => {
+              setQuery(e.target.value);
+              setIndex(0);
+            }}
+            onKeyDown={handleKeys}
+            placeholder="Search tasks or run a command…"
+            aria-label="Search tasks or commands"
+            className="h-10 min-w-0 flex-1 bg-transparent text-sm placeholder:text-subtle focus:outline-none"
+          />
+          <kbd className="shrink-0 rounded-xs border border-border bg-surface-hover px-1.5 py-0.5 font-mono text-[11px] text-muted">
+            esc
+          </kbd>
+        </div>
       </div>
 
       <div
@@ -260,7 +264,7 @@ export function CommandPalette({
                   <motion.span
                     layoutId="palette-active"
                     transition={{ type: 'spring', stiffness: 520, damping: 42 }}
-                    className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent"
+                    className="absolute inset-y-2.5 left-1 w-0.5 rounded-full bg-accent"
                     aria-hidden
                   />
                 )}

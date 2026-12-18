@@ -26,7 +26,7 @@ const RECURRENCE_OPTIONS: ChipOption<'' | RecurrenceRule>[] = [
 ];
 // Same quiet chip language as the composer: no border or fill until hover.
 const CHIP_CLASS =
-  'h-6 rounded-sm border-transparent bg-transparent px-1.5 hover:border-transparent hover:bg-surface-hover';
+  'h-6 rounded-full border-transparent bg-transparent px-2 hover:border-transparent hover:bg-surface-hover';
 
 export function TaskDetail({
   todo,
@@ -78,7 +78,7 @@ export function TaskDetail({
         {subtasks.length > 0 && (
           <ul className="space-y-0.5">
             {subtasks.map(sub => (
-              <li key={sub.id} className="group/sub flex items-center gap-2 rounded-md px-1 py-0.5 hover:bg-surface-hover">
+              <li key={sub.id} className="group/sub flex items-center gap-2 rounded-full px-1.5 py-0.5 hover:bg-surface-hover">
                 <button
                   type="button"
                   role="checkbox"
@@ -89,7 +89,7 @@ export function TaskDetail({
                       subtasks.map(s => (s.id === sub.id ? { ...s, completed: !s.completed } : s))
                     )
                   }
-                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors ${
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border transition-colors ${
                     sub.completed
                       ? 'border-accent bg-accent text-accent-fg'
                       : 'border-border-strong bg-transparent hover:border-muted'
@@ -112,7 +112,7 @@ export function TaskDetail({
                       updateSubtasks(subtasks.filter(s => s.id !== sub.id));
                     }
                   }}
-                  className={`min-w-0 flex-1 rounded bg-transparent px-1 text-xs ${
+                  className={`min-w-0 flex-1 rounded-sm bg-transparent px-1 text-xs ${
                     sub.completed ? 'text-muted line-through' : 'text-fg'
                   }`}
                 />
@@ -120,7 +120,7 @@ export function TaskDetail({
                   type="button"
                   aria-label={`Remove subtask ${sub.title}`}
                   onClick={() => updateSubtasks(subtasks.filter(s => s.id !== sub.id))}
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-subtle opacity-0 transition-opacity hover:text-danger focus-visible:opacity-100 group-hover/sub:opacity-100"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-subtle opacity-0 transition-opacity hover:text-danger focus-visible:opacity-100 group-hover/sub:opacity-100"
                 >
                   <X className="h-3 w-3" strokeWidth={2} />
                 </button>
@@ -163,7 +163,7 @@ export function TaskDetail({
           <button
             type="button"
             onClick={() => setAddingSubtask(true)}
-            className="flex items-center gap-2 rounded-md px-1 py-1 text-xs text-muted transition-colors hover:text-fg"
+            className="flex items-center gap-2 rounded-full px-2 py-1 text-xs text-muted transition-colors hover:bg-surface-hover hover:text-fg"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
             Add a subtask

@@ -219,7 +219,7 @@ export function Composer({
           type="submit"
           data-pixel-burst="own"
           disabled={!quick.cleanTitle}
-          className="h-7 shrink-0 rounded-md bg-accent px-2.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className="h-7 shrink-0 rounded-full bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
         >
           Add
         </button>
@@ -230,7 +230,7 @@ export function Composer({
           {quick.tokens.map((tok, i) => (
             <span
               key={`${tok.kind}-${tok.raw}-${i}`}
-              className="inline-flex h-5 items-center gap-1 rounded-sm border border-border bg-bg px-1.5 text-[11px] text-fg"
+              className="inline-flex h-5 items-center gap-1 rounded-full border border-border bg-bg px-2 text-[11px] text-fg"
             >
               <span>{tok.kind === 'dueDate' ? formatDue(tok.value) : tok.label}</span>
               <button
@@ -240,7 +240,7 @@ export function Composer({
                   inputRef.current?.focus();
                 }}
                 aria-label={`Remove ${tok.label}`}
-                className="flex h-3.5 w-3.5 items-center justify-center rounded text-subtle hover:text-fg"
+                className="flex h-3.5 w-3.5 items-center justify-center rounded-full text-subtle hover:text-fg"
               >
                 <X className="h-2.5 w-2.5" strokeWidth={2} />
               </button>
@@ -299,7 +299,7 @@ export function Composer({
           <button
             type="button"
             onClick={() => (notesOpen ? resetNotes() : setNotesOpen(true))}
-            className="ml-auto flex h-7 items-center gap-1 rounded-md px-1.5 text-[11px] text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            className="ml-auto flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] text-muted transition-colors hover:bg-surface-hover hover:text-fg"
           >
             <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
             Paste notes
@@ -351,7 +351,7 @@ export function Composer({
                 type="button"
                 onClick={() => setWarning(null)}
                 aria-label="Dismiss notice"
-                className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-warning hover:bg-warning/15"
+                className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-warning hover:bg-warning/15"
               >
                 <X className="h-3 w-3" strokeWidth={2} />
               </button>
@@ -362,9 +362,9 @@ export function Composer({
             <div className="space-y-1.5 rounded-md border border-border bg-bg p-2" aria-live="polite">
               {[0, 1, 2].map(n => (
                 <div key={n} className="flex items-center gap-2 py-1">
-                  <div className="h-4 w-4 shrink-0 rounded-sm bg-surface-hover animate-pulse" />
-                  <div className="h-3 flex-1 rounded bg-surface-hover animate-pulse" />
-                  <div className="h-4 w-12 rounded bg-surface-hover animate-pulse" />
+                  <div className="h-4 w-4 shrink-0 rounded-xs bg-surface-hover animate-pulse" />
+                  <div className="h-3 flex-1 rounded-full bg-surface-hover animate-pulse" />
+                  <div className="h-4 w-12 rounded-full bg-surface-hover animate-pulse" />
                 </div>
               ))}
             </div>
@@ -385,7 +385,7 @@ export function Composer({
                         aria-checked={row.checked}
                         aria-label={`Include ${task.title || 'task'}`}
                         onClick={() => updateRow(row.id, { checked: !row.checked })}
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-colors ${
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-xs border transition-colors ${
                           row.checked
                             ? 'border-accent bg-accent text-accent-fg'
                             : 'border-border-strong bg-transparent hover:border-muted'
@@ -400,7 +400,7 @@ export function Composer({
                         maxLength={150}
                         onChange={e => updateRow(row.id, { taskPatch: { title: e.target.value } })}
                         aria-label="Extracted task title"
-                        className={`min-w-0 flex-1 rounded bg-transparent px-1 text-xs focus:text-fg ${
+                        className={`min-w-0 flex-1 rounded-sm bg-transparent px-1 text-xs focus:text-fg ${
                           row.checked ? 'text-fg' : 'text-muted line-through'
                         }`}
                       />
@@ -411,7 +411,7 @@ export function Composer({
                         type="button"
                         onClick={() => updateRow(row.id, { taskPatch: { priority: nextPriority } })}
                         aria-label={`Priority ${task.priority}, click to cycle`}
-                        className="inline-flex h-6 items-center gap-1.5 rounded-md border border-border bg-surface px-2 text-xs capitalize text-muted hover:border-border-strong hover:text-fg"
+                        className="inline-flex h-6 items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 text-xs capitalize text-muted hover:border-border-strong hover:text-fg"
                       >
                         <span className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOT[task.priority]}`} />
                         {task.priority}
@@ -421,7 +421,7 @@ export function Composer({
                         type="button"
                         onClick={() => updateRow(row.id, { taskPatch: { category: nextCategory } })}
                         aria-label={`Collection ${task.category}, click to cycle`}
-                        className="inline-flex h-6 items-center rounded-md border border-border bg-surface px-2 text-xs text-muted hover:border-border-strong hover:text-fg"
+                        className="inline-flex h-6 items-center rounded-full border border-border bg-surface px-2.5 text-xs text-muted hover:border-border-strong hover:text-fg"
                       >
                         {task.category}
                       </button>
@@ -431,7 +431,7 @@ export function Composer({
                           type="button"
                           onClick={() => updateRow(row.id, { taskPatch: { dueDate: undefined } })}
                           aria-label={`Due ${formatDue(task.dueDate)}, click to clear`}
-                          className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-surface px-2 font-mono text-xs text-muted hover:border-border-strong hover:text-fg"
+                          className="inline-flex h-6 items-center gap-1 rounded-full border border-border bg-surface px-2.5 font-mono text-xs text-muted hover:border-border-strong hover:text-fg"
                         >
                           {formatDue(task.dueDate)}
                           <X className="h-3 w-3 text-subtle" strokeWidth={2} />
@@ -443,7 +443,7 @@ export function Composer({
                           type="button"
                           onClick={() => updateRow(row.id, { taskPatch: { estimatedTime: undefined } })}
                           aria-label={`Estimate ${task.estimatedTime}, click to clear`}
-                          className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-surface px-2 font-mono text-xs text-muted hover:border-border-strong hover:text-fg"
+                          className="inline-flex h-6 items-center gap-1 rounded-full border border-border bg-surface px-2.5 font-mono text-xs text-muted hover:border-border-strong hover:text-fg"
                         >
                           {task.estimatedTime}
                           <X className="h-3 w-3 text-subtle" strokeWidth={2} />
@@ -465,7 +465,7 @@ export function Composer({
               type="button"
               onClick={() => void extract()}
               disabled={!notes.trim() || parsing}
-              className="flex h-7 items-center gap-1.5 rounded-md border border-border px-2 text-xs text-fg transition-colors hover:bg-surface-hover disabled:opacity-50"
+              className="flex h-7 items-center gap-1.5 rounded-full border border-border px-3 text-xs text-fg transition-colors hover:bg-surface-hover disabled:opacity-50"
             >
               {parsing ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
@@ -479,7 +479,7 @@ export function Composer({
               <button
                 type="button"
                 onClick={cancelExtract}
-                className="h-7 rounded-md border border-border px-2 text-xs text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+                className="h-7 rounded-full border border-border px-3 text-xs text-muted transition-colors hover:bg-surface-hover hover:text-fg"
               >
                 Cancel
               </button>
@@ -490,7 +490,7 @@ export function Composer({
                 type="button"
                 onClick={addParsed}
                 disabled={selectedRows.length === 0}
-                className="h-7 rounded-md bg-accent px-2.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
+                className="h-7 rounded-full bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover disabled:opacity-50"
               >
                 Add {selectedRows.length} {selectedRows.length === 1 ? 'task' : 'tasks'}
               </button>
@@ -507,7 +507,7 @@ export function Composer({
               type="button"
               onClick={resetNotes}
               aria-label="Close notes"
-              className="flex h-6 w-6 items-center justify-center rounded text-subtle hover:text-fg"
+              className="flex h-6 w-6 items-center justify-center rounded-full text-subtle hover:text-fg"
             >
               <X className="h-3.5 w-3.5" strokeWidth={2} />
             </button>

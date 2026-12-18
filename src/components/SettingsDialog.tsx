@@ -1,6 +1,7 @@
-import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Check, Download, Eye, EyeOff, Monitor, MoonStar, SunMedium, Upload, X } from 'lucide-react';
 import { Dialog } from './ui/Dialog';
+import { Segmented, type SegmentedOption } from './ui/Segmented';
 import {
   clearAllAISettings,
   DEFAULT_MODELS,
@@ -37,15 +38,55 @@ const PROVIDERS: { id: AIProvider; label: string; placeholder: string; docUrl: s
   { id: 'claude', label: 'Claude', placeholder: 'sk-ant-…', docUrl: 'https://console.anthropic.com/settings/keys' },
 ];
 
-const STORAGE_MODES: { id: StorageMode; label: string }[] = [
+const STORAGE_MODES: readonly SegmentedOption<StorageMode>[] = [
   { id: 'session', label: 'Session' },
   { id: 'local', label: 'Device' },
 ];
 
+const PROVIDER_OPTIONS: readonly SegmentedOption<AIProvider>[] = PROVIDERS.map(({ id, label }) => ({
+  id,
+  label,
+}));
+
+const TAB_OPTIONS: readonly SegmentedOption<SettingsTab>[] = [
+  { id: 'workspace', label: 'Workspace' },
+  { id: 'ai', label: 'AI' },
+];
+
+const THEME_OPTIONS: readonly SegmentedOption<ThemeMode>[] = [
+  {
+    id: 'system',
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <Monitor className="h-3.5 w-3.5" strokeWidth={1.75} />
+        System
+      </span>
+    ),
+  },
+  {
+    id: 'light',
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <SunMedium className="h-3.5 w-3.5" strokeWidth={1.75} />
+        Light
+      </span>
+    ),
+  },
+  {
+    id: 'dark',
+    label: (
+      <span className="inline-flex items-center gap-1.5">
+        <MoonStar className="h-3.5 w-3.5" strokeWidth={1.75} />
+        Dark
+      </span>
+    ),
+  },
+];
+
 const inputCls =
-  'h-8 w-full rounded-md border border-border-strong bg-bg px-2.5 text-xs text-fg placeholder:text-subtle transition-colors focus:border-accent';
+  'h-8 w-full rounded-full border border-border-strong bg-bg px-3 text-xs text-fg placeholder:text-subtle transition-colors focus:border-accent';
 const secondaryBtn =
-  'inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-bg px-2.5 text-xs font-medium text-fg transition-colors hover:bg-surface-hover disabled:opacity-50';
+  'inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-bg px-3 text-xs font-medium text-fg transition-colors hover:bg-surface-hover disabled:opacity-50';
 
 export function SettingsDialog({
   open,
@@ -68,8 +109,6 @@ export function SettingsDialog({
   const [confirmClear, setConfirmClear] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const savedTimer = useRef<number | undefined>(undefined);
-  const workspaceTabRef = useRef<HTMLButtonElement>(null);
-  const aiTabRef = useRef<HTMLButtonElement>(null);
 
   const baseId = useId();
   const keyInputId = `${baseId}-api-key`;
@@ -121,15 +160,6 @@ export function SettingsDialog({
     }
   }
 
-  function onTabKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      const next: SettingsTab = tab === 'workspace' ? 'ai' : 'workspace';
-      setTab(next);
-      (next === 'workspace' ? workspaceTabRef : aiTabRef).current?.focus();
-    }
-  }
-
   return (
     <Dialog open={open} onClose={onClose} labelledBy="settings-title" className="max-w-lg">
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -137,53 +167,23 @@ export function SettingsDialog({
           <h2 id="settings-title" className="text-sm font-semibold text-fg">
             Settings
           </h2>
-          <div
-            role="tablist"
-            aria-label="Settings sections"
-            className="inline-flex rounded-md border border-border bg-panel p-0.5"
-          >
-            <button
-              ref={workspaceTabRef}
-              id={`${baseId}-tab-workspace`}
-              type="button"
-              role="tab"
-              aria-selected={tab === 'workspace'}
-              aria-controls={`${baseId}-panel-workspace`}
-              tabIndex={tab === 'workspace' ? 0 : -1}
-              onClick={() => setTab('workspace')}
-              onKeyDown={onTabKeyDown}
-              className={cn(
-                'h-6 rounded-sm px-2.5 text-xs font-medium transition-colors',
-                tab === 'workspace' ? 'bg-surface text-fg' : 'text-muted hover:text-fg'
-              )}
-            >
-              Workspace
-            </button>
-            <button
-              ref={aiTabRef}
-              id={`${baseId}-tab-ai`}
-              type="button"
-              role="tab"
-              aria-selected={tab === 'ai'}
-              aria-controls={`${baseId}-panel-ai`}
-              tabIndex={tab === 'ai' ? 0 : -1}
-              onClick={() => setTab('ai')}
-              onKeyDown={onTabKeyDown}
-              className={cn(
-                'h-6 rounded-sm px-2.5 text-xs font-medium transition-colors',
-                tab === 'ai' ? 'bg-surface text-fg' : 'text-muted hover:text-fg'
-              )}
-            >
-              AI
-            </button>
-          </div>
+          <Segmented
+            value={tab}
+            options={TAB_OPTIONS}
+            onChange={next => setTab(next)}
+            ariaLabel="Settings sections"
+            active={open}
+            tabs
+            idPrefix={baseId}
+            small
+          />
         </div>
 
         <button
           type="button"
           onClick={onClose}
           aria-label="Close settings"
-          className="flex h-8 w-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg"
         >
           <X className="h-4 w-4" strokeWidth={2} />
         </button>
@@ -197,43 +197,29 @@ export function SettingsDialog({
             aria-labelledby={`${baseId}-tab-workspace`}
             className="space-y-4"
           >
-            <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-panel px-3 py-2.5">
+            <div className="flex items-center justify-between gap-4 rounded-md border border-border bg-panel px-3 py-2.5">
               <div>
                 <p className="text-xs font-medium text-fg">Theme</p>
                 <p className="text-xs text-muted">Choose light or dark workspace surface.</p>
               </div>
-              <div className="inline-flex shrink-0 rounded-md border border-border bg-bg p-0.5">
-                {(['system', 'light', 'dark'] as const).map(mode => (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={theme === mode}
-                    onClick={e =>
-                      theme !== mode &&
-                      runThemeTransition(getTransitionOrigin(e), () => onThemeChange(mode))
-                    }
-                    className={cn(
-                      'inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium transition-colors',
-                      theme === mode
-                        ? 'bg-accent text-accent-fg'
-                        : 'text-muted hover:text-fg'
-                    )}
-                  >
-                    {mode === 'system' ? (
-                      <Monitor className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    ) : mode === 'light' ? (
-                      <SunMedium className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    ) : (
-                      <MoonStar className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    )}
-                    {mode === 'system' ? 'System' : mode === 'light' ? 'Light' : 'Dark'}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                value={theme}
+                options={THEME_OPTIONS}
+                onChange={(mode, event) =>
+                  theme !== mode &&
+                  runThemeTransition(
+                    event ? getTransitionOrigin(event) : undefined,
+                    () => onThemeChange(mode)
+                  )
+                }
+                ariaLabel="Theme"
+                active={open}
+                accent
+              />
             </div>
 
             {onTogglePixelEffects && (
-              <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-panel px-3 py-2.5">
+              <div className="flex items-center justify-between gap-4 rounded-md border border-border bg-panel px-3 py-2.5">
                 <div>
                   <p className="text-xs font-medium text-fg">Pixel sparks</p>
                   <p className="text-xs text-muted">
@@ -247,7 +233,7 @@ export function SettingsDialog({
                   aria-label="Toggle pixel sparks"
                   onClick={() => onTogglePixelEffects(!pixelEffects)}
                   className={cn(
-                    'inline-flex h-7 items-center rounded-md border px-2.5 text-xs font-medium transition-colors',
+                    'inline-flex h-7 items-center rounded-full border px-3 text-xs font-medium transition-colors',
                     pixelEffects
                       ? 'border-accent bg-accent text-accent-fg'
                       : 'border-border bg-bg text-muted hover:text-fg'
@@ -258,7 +244,7 @@ export function SettingsDialog({
               </div>
             )}
 
-            <div className="space-y-2 rounded-lg border border-border bg-panel px-3 py-2.5">
+            <div className="space-y-2 rounded-md border border-border bg-panel px-3 py-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-medium text-fg">Backup & storage</p>
@@ -301,7 +287,7 @@ export function SettingsDialog({
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger/5 px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-danger/30 bg-danger/5 px-3 py-2.5">
               <div>
                 <p className="text-xs font-medium text-fg">Danger zone</p>
                 <p className="text-xs text-muted">Remove all tasks stored in this workspace.</p>
@@ -315,7 +301,7 @@ export function SettingsDialog({
                       setConfirmClear(false);
                       setNotice('All tasks cleared.');
                     }}
-                    className="h-8 rounded-md bg-danger px-2.5 text-xs font-medium text-accent-fg transition-opacity hover:opacity-90"
+                    className="h-8 rounded-full bg-danger px-3 text-xs font-medium text-accent-fg transition-opacity hover:opacity-90"
                   >
                     Confirm delete
                   </button>
@@ -331,7 +317,7 @@ export function SettingsDialog({
                 <button
                   type="button"
                   onClick={() => setConfirmClear(true)}
-                  className="h-8 rounded-md border border-danger/40 bg-bg px-2.5 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
+                  className="h-8 rounded-full border border-danger/40 bg-bg px-3 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
                 >
                   Clear all tasks
                 </button>
@@ -379,26 +365,16 @@ export function SettingsDialog({
                   Get {providerInfo.label} key ↗
                 </a>
               </div>
-              <div className="grid grid-cols-3 gap-1 rounded-md border border-border bg-panel p-0.5">
-                {PROVIDERS.map(p => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={ai.provider === p.id}
-                    onClick={() =>
-                      setAi(prev => ({ ...prev, provider: p.id, model: DEFAULT_MODELS[p.id] }))
-                    }
-                    className={cn(
-                      'h-7 rounded-sm text-xs font-medium transition-colors',
-                      ai.provider === p.id
-                        ? 'bg-surface text-fg'
-                        : 'text-muted hover:text-fg'
-                    )}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                value={ai.provider}
+                options={PROVIDER_OPTIONS}
+                onChange={provider =>
+                  setAi(prev => ({ ...prev, provider, model: DEFAULT_MODELS[provider] }))
+                }
+                ariaLabel="Provider"
+                active={open}
+                equal
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -424,7 +400,7 @@ export function SettingsDialog({
                   type="button"
                   onClick={() => setShowKey(v => !v)}
                   aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                  className="absolute right-1 flex h-6 w-6 items-center justify-center rounded text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+                  className="absolute right-1 flex h-6 w-6 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg"
                 >
                   {showKey ? (
                     <EyeOff className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -452,24 +428,14 @@ export function SettingsDialog({
 
               <div className="space-y-1.5">
                 <span className="block text-xs font-medium text-fg">Key storage</span>
-                <div className="grid grid-cols-2 gap-1 rounded-md border border-border bg-panel p-0.5">
-                  {STORAGE_MODES.map(mode => (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      aria-pressed={ai.storageMode === mode.id}
-                      onClick={() => setAi(prev => ({ ...prev, storageMode: mode.id }))}
-                      className={cn(
-                        'h-7 rounded-sm text-xs font-medium transition-colors',
-                        ai.storageMode === mode.id
-                          ? 'bg-surface text-fg'
-                          : 'text-muted hover:text-fg'
-                      )}
-                    >
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  value={ai.storageMode}
+                  options={STORAGE_MODES}
+                  onChange={storageMode => setAi(prev => ({ ...prev, storageMode }))}
+                  ariaLabel="Key storage"
+                  active={open}
+                  equal
+                />
               </div>
             </div>
 
@@ -483,7 +449,7 @@ export function SettingsDialog({
               <button
                 type="button"
                 onClick={saveAI}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full bg-accent px-3.5 text-xs font-medium text-accent-fg transition-colors hover:bg-accent-hover"
               >
                 {saved && <Check className="h-3.5 w-3.5" strokeWidth={2} />}
                 {saved ? 'Saved' : 'Save AI settings'}
@@ -492,7 +458,7 @@ export function SettingsDialog({
                 <button
                   type="button"
                   onClick={handleClearKey}
-                  className="h-8 rounded-md border border-danger/30 bg-bg px-2.5 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
+                  className="h-8 rounded-full border border-danger/30 bg-bg px-3 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
                 >
                   Clear key
                 </button>

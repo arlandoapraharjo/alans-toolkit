@@ -248,7 +248,7 @@ export default function App() {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#0f0f11' : '#fbfbfa');
+      ?.setAttribute('content', theme === 'dark' ? '#0f0f11' : '#eeece6');
   }, [theme]);
 
   const changeThemeMode = useCallback((next: ThemeMode) => {
@@ -448,7 +448,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => exportTodos(todos)}
-              className="shrink-0 rounded border border-danger/40 bg-bg px-2 py-0.5 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
+              className="shrink-0 rounded-full border border-danger/40 bg-bg px-2.5 py-0.5 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
             >
               Export JSON
             </button>
