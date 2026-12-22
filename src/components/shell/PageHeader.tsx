@@ -50,7 +50,7 @@ export function PageHeader({ title, meta, percent, sort, onSortChange }: PageHea
             initial={false}
             animate={{ width: `${percent}%` }}
             transition={{ type: 'spring', stiffness: 140, damping: 22 }}
-            className="h-full rounded-full bg-accent"
+            className="h-full rounded-full bg-accent-strong"
           />
         </div>
       )}

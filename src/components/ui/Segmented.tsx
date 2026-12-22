@@ -54,15 +54,18 @@ export function Segmented<T extends string>({
     const button = buttonsRef.current[selectedIndex];
     if (!container || !button) return;
     const measure = () => {
-      const c = container.getBoundingClientRect();
-      const b = button.getBoundingClientRect();
-      if (b.width === 0) return;
-      setThumb({ left: b.left - c.left - container.clientLeft, width: b.width });
+      // offsetLeft/offsetWidth ignore the dialog's scale() transform, unlike getBoundingClientRect.
+      if (button.offsetWidth === 0) return;
+      const next = { left: button.offsetLeft, width: button.offsetWidth };
+      setThumb(prev =>
+        prev && prev.left === next.left && prev.width === next.width ? prev : next
+      );
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(container);
+    observer.observe(button);
     return () => observer.disconnect();
   }, [active, selectedIndex, options]);
 

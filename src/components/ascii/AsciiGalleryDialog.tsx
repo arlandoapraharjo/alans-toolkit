@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Ban, Check, Loader2, RotateCcw, Trash2, Upload, X } from 'lucide-react';
 import { ASCII_PRESETS } from '../../lib/asciiGallery';
@@ -20,8 +20,8 @@ interface AsciiGalleryDialogProps {
   onDeleteItem: (id: string) => Promise<void>;
 }
 
-const INK_SWATCHES = ['#8b87ff', '#3fb950', '#58a6ff', '#ff7b47', '#ececef'];
-const BG_SWATCHES = ['#0f0f11', '#07131e', '#051108', '#160b07', '#f5f3ee'];
+const INK_SWATCHES = ['#f5d547', '#60a5fa', '#3fb950', '#fb923c', '#e8eff8'];
+const BG_SWATCHES = ['#0b1320', '#081320', '#12233d', '#1e3a5f', '#edf2f9'];
 
 const COLOR_MODE_OPTIONS: readonly SegmentedOption<AsciiColorMode>[] = [
   { id: 'auto', label: 'Auto' },
@@ -56,6 +56,10 @@ export function AsciiGalleryDialog({
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
 
   const activeImported = importedItems.find(i => i.id === settings.activeId);
   const hasOriginalColors = Boolean(activeImported?.frameColors?.length);
@@ -75,7 +79,7 @@ export function AsciiGalleryDialog({
       const item = await importAsciiFile(file);
       await onImportItem(item);
       onChangeSettings({
-        ...settings,
+        ...settingsRef.current,
         activeId: item.id,
         colorMode: item.frameColors?.length ? 'original' : 'auto',
       });
@@ -168,7 +172,7 @@ export function AsciiGalleryDialog({
             className={cn(
               'group relative flex flex-col overflow-hidden rounded-md border text-left transition-[border-color,box-shadow]',
               settings.activeId === 'off'
-                ? 'border-accent ring-1 ring-accent'
+                ? 'border-accent-strong ring-1 ring-accent-strong'
                 : 'border-border hover:border-border-strong'
             )}
           >
@@ -180,7 +184,7 @@ export function AsciiGalleryDialog({
                 <p className="truncate text-xs font-medium text-fg">Off</p>
                 <p className="truncate text-[10px] text-muted">Clean workspace</p>
               </div>
-              {settings.activeId === 'off' && <Check className="dot-pop h-3.5 w-3.5 shrink-0 text-accent" />}
+              {settings.activeId === 'off' && <Check className="dot-pop h-3.5 w-3.5 shrink-0 text-accent-strong" />}
             </div>
           </button>
 
@@ -192,7 +196,7 @@ export function AsciiGalleryDialog({
                 className={cn(
                   'group relative flex flex-col overflow-hidden rounded-md border transition-[border-color,box-shadow]',
                   active
-                    ? 'border-accent ring-1 ring-accent'
+                    ? 'border-accent-strong ring-1 ring-accent-strong'
                     : 'border-border hover:border-border-strong'
                 )}
               >
@@ -225,7 +229,7 @@ export function AsciiGalleryDialog({
                         {item.frames.length} {item.frames.length === 1 ? 'frame' : 'frames'}
                       </p>
                     </div>
-                    {active && <Check className="dot-pop h-3.5 w-3.5 shrink-0 text-accent" />}
+                    {active && <Check className="dot-pop h-3.5 w-3.5 shrink-0 text-accent-strong" />}
                   </div>
                 </button>
                 <button
@@ -251,7 +255,7 @@ export function AsciiGalleryDialog({
                 className={cn(
                   'group relative flex flex-col overflow-hidden rounded-md border text-left transition-[border-color,box-shadow]',
                   active
-                    ? 'border-accent ring-1 ring-accent'
+                    ? 'border-accent-strong ring-1 ring-accent-strong'
                     : 'border-border hover:border-border-strong'
                 )}
               >
@@ -272,7 +276,7 @@ export function AsciiGalleryDialog({
                     <p className="truncate text-xs font-medium text-fg">{preset.name}</p>
                     <p className="truncate text-[10px] text-muted">{preset.tagline}</p>
                   </div>
-                  {active && <Check className="dot-pop h-3.5 w-3.5 shrink-0 text-accent" />}
+                  {active && <Check className="dot-pop h-3.5 w-3.5 shrink-0 text-accent-strong" />}
                 </div>
               </button>
             );
@@ -369,7 +373,7 @@ export function AsciiGalleryDialog({
               onChange={e =>
                 onChangeSettings({ ...settings, opacity: Number(e.target.value) / 100 })
               }
-              className="h-1.5 flex-1 accent-[var(--accent)]"
+              className="h-1.5 flex-1 accent-[var(--accent-strong)]"
             />
             <span className="w-8 text-right font-mono tabular-nums">
               {Math.round(settings.opacity * 100)}%
@@ -388,7 +392,7 @@ export function AsciiGalleryDialog({
               onChange={e =>
                 onChangeSettings({ ...settings, speed: Number(e.target.value) / 100 })
               }
-              className="h-1.5 flex-1 accent-[var(--accent)]"
+              className="h-1.5 flex-1 accent-[var(--accent-strong)]"
             />
             <span className="w-9 text-right font-mono tabular-nums">
               {settings.speed.toFixed(2).replace(/\.00$/, '')}x

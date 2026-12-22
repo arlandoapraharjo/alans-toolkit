@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 interface UsePopoverOptions {
   menuWidth: number;
@@ -15,14 +15,25 @@ export function usePopover<TMenu extends HTMLElement = HTMLDivElement>({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<TMenu>(null);
 
-  function openMenu() {
+  const place = useCallback((width: number, height: number) => {
     const rect = triggerRef.current?.getBoundingClientRect();
-    if (rect) {
-      setPos({
-        top: Math.min(window.innerHeight - menuHeight, rect.bottom + 4),
-        left: Math.min(window.innerWidth - menuWidth, Math.max(8, rect.left)),
-      });
-    }
+    if (!rect) return;
+    const margin = 8;
+    const gap = 4;
+    const maxTop = Math.max(margin, window.innerHeight - height - margin);
+    const below = rect.bottom + gap;
+    const above = rect.top - gap - height;
+    const top =
+      below + height <= window.innerHeight - margin
+        ? below
+        : Math.min(maxTop, Math.max(margin, above));
+    const maxLeft = Math.max(margin, window.innerWidth - width - margin);
+    const left = Math.min(Math.max(margin, rect.left), maxLeft);
+    setPos({ top, left });
+  }, []);
+
+  function openMenu() {
+    place(menuWidth, menuHeight);
     setOpen(true);
   }
 
@@ -30,6 +41,12 @@ export function usePopover<TMenu extends HTMLElement = HTMLDivElement>({
     setOpen(false);
     if (restoreFocus) triggerRef.current?.focus();
   }
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const menu = menuRef.current;
+    place(menu?.offsetWidth || menuWidth, menu?.offsetHeight || menuHeight);
+  }, [open, menuWidth, menuHeight, place]);
 
   useEffect(() => {
     if (!open) return;
@@ -47,13 +64,20 @@ export function usePopover<TMenu extends HTMLElement = HTMLDivElement>({
       setOpen(false);
     };
 
+    const onResize = () => {
+      const menu = menuRef.current;
+      if (menu) place(menu.offsetWidth || menuWidth, menu.offsetHeight || menuHeight);
+    };
+
     document.addEventListener('pointerdown', onDocPointer);
     window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onResize);
     return () => {
       document.removeEventListener('pointerdown', onDocPointer);
       window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
     };
-  }, [open]);
+  }, [open, menuWidth, menuHeight, place]);
 
   return { open, pos, triggerRef, menuRef, openMenu, closeMenu };
 }

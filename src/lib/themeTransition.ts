@@ -7,9 +7,10 @@ export interface TransitionOrigin {
 }
 
 const INK_STYLE_ID = 'oc-theme-ink-reveal';
-const INK_POINTS = 72;
-const INK_DURATION_MS = 560;
-const INK_FRAMES = 20;
+// Keep the path light and short so theme toggles stay snappy on low-power devices.
+const INK_POINTS = 36;
+const INK_DURATION_MS = 280;
+const INK_FRAMES = 10;
 
 // Localized bumps that read as hairline tendrils reaching ahead of the ink front.
 const TENDRILS: ReadonlyArray<[angle: number, amp: number, width: number]> = [
@@ -21,18 +22,14 @@ const TENDRILS: ReadonlyArray<[angle: number, amp: number, width: number]> = [
 // Satellite droplets carried ahead of the ragged edge: [angle, distance factor, size px]
 const DROPLETS: ReadonlyArray<[angle: number, distance: number, size: number]> = [
   [0.15, 1.14, 8],
-  [0.85, 1.22, 4],
   [1.52, 1.16, 10],
-  [2.21, 1.25, 5],
   [2.94, 1.13, 7],
-  [3.66, 1.23, 4],
   [4.28, 1.15, 9],
-  [4.72, 1.27, 5],
   [5.48, 1.18, 6],
-  [6.02, 1.24, 4],
 ];
 
 const TAU = Math.PI * 2;
+let inFlight = false;
 
 /** Resolves viewport coordinates from a pointer click, keyboard-activated element, or screen center. */
 export function getTransitionOrigin(e?: MouseEvent<HTMLElement>): TransitionOrigin {
@@ -125,23 +122,24 @@ export function runThemeTransition(
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const startVT =
+  const doc =
     typeof document !== 'undefined'
-      ? (
-          document as Document & {
-            startViewTransition?: (cb: () => void) => {
-              ready?: Promise<void>;
-              finished?: Promise<void>;
-            };
-          }
-        ).startViewTransition
-      : undefined;
+      ? (document as Document & {
+          startViewTransition?: (cb: () => void) => {
+            ready?: Promise<void>;
+            finished?: Promise<void>;
+          };
+          activeViewTransition?: unknown;
+        })
+      : null;
+  const startVT = doc?.startViewTransition;
 
-  if (!startVT || reducedMotion) {
+  if (!doc || !startVT || reducedMotion || inFlight || doc.activeViewTransition) {
     apply();
     return;
   }
 
+  inFlight = true;
   const { x, y } = origin ?? getTransitionOrigin();
   const r = Math.hypot(
     Math.max(x, window.innerWidth - x),
@@ -163,17 +161,22 @@ export function runThemeTransition(
       document.getElementById(INK_STYLE_ID)?.remove();
       style = injectInkKeyframes(x, y, r);
     }
-    const transition = startVT.call(document, () => {
+    const transition = startVT.call(doc, () => {
       flushSync(apply);
     });
     transition?.ready?.catch(() => {});
-    const cleanup = () => style?.remove();
+    const cleanup = () => {
+      style?.remove();
+      inFlight = false;
+    };
     if (transition?.finished) {
       transition.finished.then(cleanup, cleanup);
     } else {
-      window.setTimeout(cleanup, INK_DURATION_MS + 100);
+      inFlight = false;
+      window.setTimeout(() => style?.remove(), INK_DURATION_MS + 100);
     }
   } catch {
+    inFlight = false;
     style?.remove();
     apply();
   }

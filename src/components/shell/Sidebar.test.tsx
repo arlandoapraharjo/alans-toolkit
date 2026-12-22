@@ -56,6 +56,30 @@ describe('Sidebar collection icons', () => {
     expect(screen.getByRole('button', { name: 'Collection icon: briefcase' })).toBeTruthy();
   });
 
+  it('keeps the rename editor open when the rename is rejected', () => {
+    const onRenameCollection = vi.fn(() => false);
+    render(
+      <Sidebar
+        view="inbox"
+        counts={emptyCounts}
+        open={true}
+        onNavigate={vi.fn()}
+        onRenameCollection={onRenameCollection}
+        theme="dark"
+        onToggleTheme={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Work' }));
+    const input = screen.getByRole('textbox', { name: 'Rename Work' });
+    fireEvent.change(input, { target: { value: 'Personal' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(onRenameCollection).toHaveBeenCalledWith('Work', 'Personal');
+    expect(screen.getByRole('textbox', { name: 'Rename Work' })).toBeTruthy();
+  });
+
   it('reorders collections with Alt+Arrow keys', () => {
     const onReorderCollections = vi.fn();
     render(

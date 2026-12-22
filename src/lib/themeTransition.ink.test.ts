@@ -30,8 +30,8 @@ describe('runThemeTransition ink spill', () => {
     expect(css).toContain('::view-transition-new(root)');
     expect(css).toContain('clip-path: path("M');
     expect(css).not.toMatch(/NaN|Infinity/);
-    // 21 progress stops for a smooth 560ms spill.
-    expect(css.match(/clip-path: path\(/g)?.length).toBe(21);
+    // 11 progress stops for a snappy 280ms spill.
+    expect(css.match(/clip-path: path\(/g)?.length).toBe(11);
     expect(apply).toHaveBeenCalledTimes(1);
   });
 });

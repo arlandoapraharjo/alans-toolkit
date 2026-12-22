@@ -47,6 +47,8 @@ export function DatePicker({ value, onChange, ariaLabel = 'Due date', className 
         e.preventDefault();
         e.stopPropagation();
         closeMenu(true);
+      } else if (e.key === 'Tab') {
+        closeMenu();
       }
       return;
     }
@@ -138,7 +140,7 @@ export function DatePicker({ value, onChange, ariaLabel = 'Due date', className 
                   )}
                 >
                   <span>{item.label}</span>
-                  {isSelected && <Check className="h-3 w-3 text-accent" strokeWidth={2} />}
+                  {isSelected && <Check className="h-3 w-3 text-accent-strong" strokeWidth={2} />}
                 </button>
               );
             })}

@@ -129,7 +129,7 @@ export function TaskRow({
           'relative flex min-h-11 items-center gap-2 border px-3 pr-2 transition-colors sm:gap-2.5',
           open ? 'rounded-t-lg rounded-b-none' : 'rounded-lg',
           selected
-            ? 'border-accent/45 bg-surface-hover'
+            ? 'border-accent-strong/45 bg-surface-hover'
             : 'border-border bg-surface hover:border-border-strong hover:bg-surface-hover'
         )}
       >
@@ -147,7 +147,7 @@ export function TaskRow({
           <motion.span
             layoutId="task-selected"
             transition={{ type: 'spring', stiffness: 480, damping: 38 }}
-            className="absolute inset-y-2.5 left-1 w-0.5 rounded-full bg-accent"
+            className="absolute inset-y-2.5 left-1 w-0.5 rounded-full bg-accent-strong"
             aria-hidden
           />
         )}
@@ -202,7 +202,7 @@ export function TaskRow({
               <span
                 key={`ring-${pulse}`}
                 aria-hidden
-                className="check-ring pointer-events-none absolute -inset-px rounded-xs border border-accent"
+                className="check-ring pointer-events-none absolute -inset-px rounded-xs border border-accent-strong"
               />
             )}
             <svg
@@ -280,7 +280,7 @@ export function TaskRow({
                 isOverdue(todo.dueDate)
                   ? 'text-danger'
                   : todo.dueDate === today
-                    ? 'text-accent'
+                    ? 'text-accent-strong'
                     : 'text-subtle'
               )}
             >

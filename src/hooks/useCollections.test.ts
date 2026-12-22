@@ -57,6 +57,19 @@ describe('useCollections', () => {
     expect(names).not.toContain('Alpha');
   });
 
+  it('deduplicates corrupted stored collections case-insensitively', () => {
+    localStorage.setItem(
+      'oc.collections.v1',
+      JSON.stringify([
+        { name: 'Work', icon: 'briefcase' },
+        { name: 'work', icon: 'star' },
+        { name: 'General', icon: 'folder' },
+      ])
+    );
+    const { result } = renderHook(() => useCollections());
+    expect(result.current.collections.map(c => c.name)).toEqual(['Work', 'General']);
+  });
+
   it('syncs collections across tabs via storage event', () => {
     const { result } = renderHook(() => useCollections());
 

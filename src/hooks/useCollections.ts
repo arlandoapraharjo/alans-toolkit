@@ -21,11 +21,18 @@ function parseCollections(raw: string | null): CollectionItem[] | null {
       })
       .filter((c): c is CollectionItem => c !== null);
 
-    if (!list.length) return null;
-    if (!list.some(c => c.name.toLowerCase() === 'general')) {
-      list.push({ name: 'General', icon: 'folder' });
+    const seen = new Set<string>();
+    const unique = list.filter(c => {
+      const key = c.name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    if (!unique.length) return null;
+    if (!unique.some(c => c.name.toLowerCase() === 'general')) {
+      unique.push({ name: 'General', icon: 'folder' });
     }
-    return list;
+    return unique;
   } catch {
     return null;
   }
@@ -65,7 +72,7 @@ export function useCollections() {
       const next = parseCollections(event.newValue);
       if (!next) return;
       collectionsRef.current = next;
-      setCollections(prev => (JSON.stringify(prev) === event.newValue ? prev : next));
+      setCollections(prev => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -89,6 +96,7 @@ export function useCollections() {
       const newName = rawNewName.slice(0, 32).trim();
       if (!newName) return false;
       const current = collectionsRef.current;
+      if (!current.some(c => c.name === oldName)) return false;
       if (
         oldName.toLowerCase() !== newName.toLowerCase() &&
         current.some(c => c.name.toLowerCase() === newName.toLowerCase())

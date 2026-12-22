@@ -200,7 +200,7 @@ export function CommandPalette({
       </h2>
 
       <div className="flex items-center gap-2 px-3 pt-3">
-        <div className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-border bg-bg px-3.5 transition-colors focus-within:border-accent/60">
+        <div className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-border bg-bg px-3.5 transition-colors focus-within:border-accent-strong/60">
           <Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.75} />
           <input
             ref={inputRef}
@@ -264,7 +264,7 @@ export function CommandPalette({
                   <motion.span
                     layoutId="palette-active"
                     transition={{ type: 'spring', stiffness: 520, damping: 42 }}
-                    className="absolute inset-y-2.5 left-1 w-0.5 rounded-full bg-accent"
+                    className="absolute inset-y-2.5 left-1 w-0.5 rounded-full bg-accent-strong"
                     aria-hidden
                   />
                 )}

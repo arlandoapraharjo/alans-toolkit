@@ -143,7 +143,7 @@ export function EstimateCombobox({
                   )}
                 >
                   <span>{opt || 'No estimate'}</span>
-                  {isSelected && <Check className="h-3 w-3 text-accent" strokeWidth={2} />}
+                  {isSelected && <Check className="h-3 w-3 text-accent-strong" strokeWidth={2} />}
                 </button>
               );
             })}

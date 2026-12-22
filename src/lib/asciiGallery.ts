@@ -6,6 +6,7 @@ import type {
   AsciiSettings,
   ImportedAsciiItem,
 } from '../types/ascii';
+import { normalizeAccentBg, normalizeAccentInk } from './asciiStorage';
 
 const RAMP = ' .:-=+*#%@';
 const DONUT_RAMP = '.,-~:;=!*#$@';
@@ -28,8 +29,8 @@ export const ASCII_PRESETS: AsciiPreset[] = [
     id: 'starfield',
     name: 'Starfield',
     tagline: 'Calm 3D warp drift',
-    suggestedInk: '#a5a1ff',
-    suggestedBg: '#090a14',
+    suggestedInk: '#f5d547',
+    suggestedBg: '#080e1a',
     render(cols, rows, t, state) {
       const grid = makeGrid(cols, rows);
       type Star = { x: number; y: number; z: number };
@@ -65,7 +66,7 @@ export const ASCII_PRESETS: AsciiPreset[] = [
     name: '3D Donut',
     tagline: 'Classic spinning torus',
     suggestedInk: '#f0b35e',
-    suggestedBg: '#120e09',
+    suggestedBg: '#0c1220',
     render(cols, rows, t) {
       const grid = makeGrid(cols, rows);
       const zbuf = new Float32Array(cols * rows);
@@ -119,7 +120,7 @@ export const ASCII_PRESETS: AsciiPreset[] = [
     name: 'Matrix Rain',
     tagline: 'Cascading digital glyphs',
     suggestedInk: '#3fb950',
-    suggestedBg: '#051108',
+    suggestedBg: '#071421',
     render(cols, rows, t, state) {
       const grid = makeGrid(cols, rows);
       const glyphs = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$+-*/=<>#';
@@ -154,8 +155,8 @@ export const ASCII_PRESETS: AsciiPreset[] = [
     id: 'waves',
     name: 'Ocean Waves',
     tagline: 'Layered rolling tide',
-    suggestedInk: '#58a6ff',
-    suggestedBg: '#07131e',
+    suggestedInk: '#60a5fa',
+    suggestedBg: '#071320',
     render(cols, rows, t) {
       const grid = makeGrid(cols, rows);
       const waveRamp = ' .~=-~≈#';
@@ -186,7 +187,7 @@ export const ASCII_PRESETS: AsciiPreset[] = [
     name: 'Campfire',
     tagline: 'Rising embers and glow',
     suggestedInk: '#ff7b47',
-    suggestedBg: '#160b07',
+    suggestedBg: '#0d1220',
     render(cols, rows, t) {
       const grid = makeGrid(cols, rows);
       const fireRamp = ' .:+*#%@';
@@ -215,7 +216,7 @@ export const ASCII_PRESETS: AsciiPreset[] = [
     name: 'Aurora',
     tagline: 'Flowing northern ribbons',
     suggestedInk: '#56d4a8',
-    suggestedBg: '#071314',
+    suggestedBg: '#081322',
     render(cols, rows, t) {
       const grid = makeGrid(cols, rows);
       const ramp = ' .,:;+*#%@';
@@ -240,7 +241,7 @@ export const ASCII_PRESETS: AsciiPreset[] = [
     name: 'Neon Rain',
     tagline: 'Slanted drizzle & ripples',
     suggestedInk: '#79c0ff',
-    suggestedBg: '#0a0f18',
+    suggestedBg: '#0a1220',
     render(cols, rows, t) {
       const grid = makeGrid(cols, rows);
       const dropCount = Math.max(18, Math.floor(cols * 0.9));
@@ -264,8 +265,8 @@ export const ASCII_PRESETS: AsciiPreset[] = [
     id: 'plasma',
     name: 'Plasma',
     tagline: 'Smooth harmonic interference',
-    suggestedInk: '#d2a8ff',
-    suggestedBg: '#120b1a',
+    suggestedInk: '#38bdf8',
+    suggestedBg: '#081320',
     render(cols, rows, t) {
       const grid = makeGrid(cols, rows);
       for (let y = 0; y < rows; y++) {
@@ -291,7 +292,7 @@ export const ASCII_PRESETS: AsciiPreset[] = [
     name: 'Game of Life',
     tagline: 'Conway cellular automaton',
     suggestedInk: '#e3b341',
-    suggestedBg: '#11100a',
+    suggestedBg: '#0c1220',
     render(cols, rows, t, state) {
       const grid = makeGrid(cols, rows);
       const size = cols * rows;
@@ -381,8 +382,11 @@ export function resolveAsciiAppearance(
   const activeImported = importedItems.find(i => i.id === settings.activeId);
   const activePreset = activeImported ? undefined : findPreset(settings.activeId);
 
-  const suggestedInk = activeImported?.suggestedInk ?? activePreset?.suggestedInk ?? '#8b87ff';
-  const suggestedBg = activeImported?.suggestedBg ?? activePreset?.suggestedBg ?? null;
+  const suggestedInk = normalizeAccentInk(
+    activeImported?.suggestedInk ?? activePreset?.suggestedInk ?? '#f5d547'
+  );
+  const rawSuggestedBg = activeImported?.suggestedBg ?? activePreset?.suggestedBg ?? null;
+  const suggestedBg = rawSuggestedBg ? normalizeAccentBg(rawSuggestedBg) : null;
 
   const useOriginalColors =
     settings.colorMode === 'original' && Boolean(activeImported?.frameColors?.length);
@@ -398,17 +402,48 @@ export function resolveAsciiAppearance(
   let workspaceStyle: CSSProperties | undefined;
   if (bgColor) {
     const light = isLightHex(bgColor);
-    workspaceStyle = {
-      backgroundColor: bgColor,
-      '--bg': bgColor,
-      '--surface': light ? 'rgba(255, 255, 255, 0.88)' : 'rgba(22, 22, 25, 0.86)',
-      '--surface-hover': light ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.07)',
-      '--border': light ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.12)',
-      '--border-strong': light ? 'rgba(0, 0, 0, 0.22)' : 'rgba(255, 255, 255, 0.22)',
-      '--fg': light ? '#191919' : '#ececef',
-      '--muted': light ? '#52525b' : '#a2a2ad',
-      '--subtle': light ? '#6c6c75' : '#8a8a96',
-    } as CSSProperties;
+    // Keep the full token set in sync with the light/dark palettes in src/index.css.
+    workspaceStyle = (light
+      ? {
+          backgroundColor: bgColor,
+          '--bg': bgColor,
+          '--surface': 'rgba(248, 251, 255, 0.88)',
+          '--surface-hover': 'rgba(15, 27, 45, 0.06)',
+          '--border': 'rgba(15, 27, 45, 0.14)',
+          '--border-strong': 'rgba(15, 27, 45, 0.28)',
+          '--fg': '#0f1b2d',
+          '--muted': '#41546d',
+          '--subtle': '#526580',
+          '--accent': '#facc15',
+          '--accent-hover': '#eab308',
+          '--accent-fg': '#0f1b2d',
+          '--accent-strong': '#7a5b00',
+          '--success': '#126b34',
+          '--warning': '#a84700',
+          '--danger': '#b4232b',
+          '--danger-fg': '#ffffff',
+          '--focus': '#7a5b00',
+        }
+      : {
+          backgroundColor: bgColor,
+          '--bg': bgColor,
+          '--surface': 'rgba(17, 28, 45, 0.86)',
+          '--surface-hover': 'rgba(232, 239, 248, 0.07)',
+          '--border': 'rgba(232, 239, 248, 0.14)',
+          '--border-strong': 'rgba(232, 239, 248, 0.28)',
+          '--fg': '#e8eff8',
+          '--muted': '#a5b6cc',
+          '--subtle': '#8b9eb8',
+          '--accent': '#f5d547',
+          '--accent-hover': '#ffe680',
+          '--accent-fg': '#131a24',
+          '--accent-strong': '#f5d547',
+          '--success': '#3fb950',
+          '--warning': '#fb923c',
+          '--danger': '#ff6b6b',
+          '--danger-fg': '#1a1112',
+          '--focus': '#f5d547',
+        }) as CSSProperties;
   }
 
   return { inkColor, bgColor, useOriginalColors, workspaceStyle };

@@ -26,17 +26,16 @@ function contrast(a: string, b: string) {
 const themes = { light: readTokens(':root'), dark: readTokens('.dark') };
 
 describe.each(Object.entries(themes))('%s theme contrast', (_name, t) => {
-  it('keeps text, accent, and status colors readable on every surface', () => {
+  it('keeps text, accent marks, and status colors readable on every surface', () => {
     for (const surface of ['bg', 'panel', 'surface', 'surface-hover']) {
-      for (const fg of ['fg', 'muted', 'subtle', 'accent', 'success', 'warning', 'danger']) {
+      for (const fg of ['fg', 'muted', 'subtle', 'accent-strong', 'success', 'warning', 'danger']) {
         expect(contrast(t[fg]!, t[surface]!), `${fg} on ${surface}`).toBeGreaterThanOrEqual(4.5);
       }
+      expect(contrast(t.focus!, t[surface]!), `focus on ${surface}`).toBeGreaterThanOrEqual(3);
     }
     expect(contrast(t['accent-fg']!, t.accent!)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(t['accent-hover']!, t.bg!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['accent-fg']!, t['accent-hover']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['danger-fg']!, t.danger!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t['border-strong']!, t.bg!)).toBeGreaterThanOrEqual(3);
   });
-});
-
-it('keeps light mode control borders distinguishable', () => {
-  expect(contrast(themes.light['border-strong']!, themes.light.bg!)).toBeGreaterThanOrEqual(3);
 });

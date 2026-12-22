@@ -100,7 +100,7 @@ function NavItem({
       <Icon
         className={cn(
           'relative h-4 w-4 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-6 group-hover:scale-110',
-          active && 'text-accent'
+          active && 'text-accent-strong'
         )}
         strokeWidth={1.75}
       />
@@ -146,7 +146,7 @@ function CollectionRow({
   onStartRename: () => void;
   onDelete: () => void;
   onEditDraftChange: (value: string) => void;
-  onRenameCommit: () => void;
+  onRenameCommit: () => boolean;
   onRenameCancel: () => void;
   onMove: (delta: -1 | 1) => void;
 }) {
@@ -224,7 +224,9 @@ function CollectionRow({
             aria-label={`Rename ${col.name}`}
             onPointerDown={e => e.stopPropagation()}
             onChange={e => onEditDraftChange(e.target.value)}
-            onBlur={onRenameCommit}
+            onBlur={() => {
+              if (!onRenameCommit()) onRenameCancel();
+            }}
             onKeyDown={e => {
               if (e.key === 'Enter') {
                 e.preventDefault();
@@ -333,8 +335,9 @@ export function Sidebar({
   }
 
   function submitRename(oldName: string) {
-    onRenameCollection?.(oldName, editDraft);
-    setEditingName(null);
+    const ok = onRenameCollection?.(oldName, editDraft) ?? false;
+    if (ok) setEditingName(null);
+    return ok;
   }
 
   function moveCollection(name: string, delta: -1 | 1) {

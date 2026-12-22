@@ -21,12 +21,12 @@ export function Toast({ message, actionLabel, onAction }: ToastProps) {
       <button
         type="button"
         onClick={onAction}
-        className="font-medium text-accent transition-colors hover:text-accent-hover"
+        className="font-medium text-accent-strong transition-colors hover:underline"
       >
         {actionLabel}
       </button>
       {/* Shows how long the undo window lasts; remounted per action via key in App. */}
-      <span aria-hidden className="toast-timer absolute inset-x-0 bottom-0 h-px origin-left bg-accent/60" />
+      <span aria-hidden className="toast-timer absolute inset-x-0 bottom-0 h-px origin-left bg-accent-strong/60" />
     </motion.div>
   );
 }

@@ -25,33 +25,27 @@ interface BurstPiece {
 
 interface PixelClickOverlayProps {
   enabled: boolean;
-  accentColor?: string;
 }
 
 const MAX_PARTICLES = 240;
 const CONFETTI_CHARS = ['*', '+', 'x', 'o', '#', '%', ':'];
 const SPARK_CHARS = ['+', '*', '.', ':'];
 const CONFETTI_PALETTE = [
-  '#65f449',
-  '#ff47a3',
-  '#ff4f5e',
-  '#ffe135',
-  '#ff9829',
-  '#29b6f6',
-  '#9b59ff',
+  '#f5d547',
+  '#60a5fa',
+  '#3b82f6',
+  '#3fb950',
+  '#ff6b6b',
+  '#fb923c',
+  '#93c5fd',
 ];
 const DISSOLVE_CHARS = ['#', '%', '&', '@', '$', '*', '+', '-', '=', ':', ';', '/', '\\', '|', '<', '>', '~', '^'];
 const MAX_DISSOLVE_GLYPHS = 44;
 const MONO_FONT = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
 /** Idle-sleeping canvas overlay rendering ASCII sparks at clicks and ASCII confetti falling from the top. */
-export function PixelClickOverlay({ enabled, accentColor }: PixelClickOverlayProps) {
+export function PixelClickOverlay({ enabled }: PixelClickOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const accentRef = useRef(accentColor);
-
-  useEffect(() => {
-    accentRef.current = accentColor;
-  }, [accentColor]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -93,8 +87,8 @@ export function PixelClickOverlay({ enabled, accentColor }: PixelClickOverlayPro
 
     const spawn = (x: number, y: number, kind: PixelBurstKind, detail?: PixelBurstDetail) => {
       const cs = getComputedStyle(document.documentElement);
-      const accent = accentRef.current || cs.getPropertyValue('--accent').trim() || '#8b87ff';
-      const fg = cs.getPropertyValue('--fg').trim() || '#ececef';
+      const accent = cs.getPropertyValue('--accent-strong').trim() || '#f5d547';
+      const fg = cs.getPropertyValue('--fg').trim() || '#e8eff8';
       const isConfetti = kind === 'celebrate';
 
       if (kind === 'dissolve') {

@@ -199,6 +199,16 @@ describe('useTodos', () => {
     expect(result.current.todos.map(t => t.id)).toEqual(['b', 'c']);
   });
 
+  it('returns the undo timestamp for replace operations', () => {
+    seed([todo('a')]);
+    const { result } = renderHook(() => useTodos());
+    let at = 0;
+    act(() => {
+      at = result.current.replaceTodos([todo('b')], 'Replaced');
+    });
+    expect(result.current.undoAt).toBe(at);
+  });
+
   it('starts empty on a clean browser and loads samples on request', () => {
     const { result } = renderHook(() => useTodos());
     expect(result.current.todos).toEqual([]);

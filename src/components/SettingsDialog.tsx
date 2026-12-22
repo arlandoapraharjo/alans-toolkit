@@ -84,7 +84,7 @@ const THEME_OPTIONS: readonly SegmentedOption<ThemeMode>[] = [
 ];
 
 const inputCls =
-  'h-8 w-full rounded-full border border-border-strong bg-bg px-3 text-xs text-fg placeholder:text-subtle transition-colors focus:border-accent';
+  'h-8 w-full rounded-full border border-border-strong bg-bg px-3 text-xs text-fg placeholder:text-subtle transition-colors focus:border-accent-strong';
 const secondaryBtn =
   'inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-bg px-3 text-xs font-medium text-fg transition-colors hover:bg-surface-hover disabled:opacity-50';
 
@@ -301,7 +301,7 @@ export function SettingsDialog({
                       setConfirmClear(false);
                       setNotice('All tasks cleared.');
                     }}
-                    className="h-8 rounded-full bg-danger px-3 text-xs font-medium text-accent-fg transition-opacity hover:opacity-90"
+                    className="h-8 rounded-full bg-danger px-3 text-xs font-medium text-danger-fg transition-opacity hover:opacity-90"
                   >
                     Confirm delete
                   </button>
@@ -360,7 +360,7 @@ export function SettingsDialog({
                   href={providerInfo.docUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-accent hover:underline"
+                  className="text-xs text-accent-strong hover:underline"
                 >
                   Get {providerInfo.label} key ↗
                 </a>

@@ -26,49 +26,55 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-fg: var(--accent-fg);
+  --color-accent-strong: var(--accent-strong);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
   --color-focus: var(--focus);
 }
 
 :root {
-  --bg: #eeece6;
-  --panel: #e7e4dc;
-  --surface: #f7f5ef;
-  --surface-hover: #e0ddd5;
-  --border: #cbc7bd;
-  --border-strong: #8c877b;
-  --fg: #1f1e1b;
-  --muted: #54524c;
-  --subtle: #635f58;
-  --accent: #524ec4;
-  --accent-hover: #4541ad;
-  --accent-fg: #ffffff;
-  --success: #1a6b31;
-  --warning: #855800;
-  --danger: #b3262d;
-  --focus: #524ec4;
+  --bg: #edf2f9;
+  --panel: #e3eaf4;
+  --surface: #f8fbff;
+  --surface-hover: #dce5f2;
+  --border: #c0cee0;
+  --border-strong: #71839c;
+  --fg: #0f1b2d;
+  --muted: #41546d;
+  --subtle: #526580;
+  --accent: #facc15;
+  --accent-hover: #eab308;
+  --accent-fg: #0f1b2d;
+  --accent-strong: #7a5b00;
+  --success: #126b34;
+  --warning: #a84700;
+  --danger: #b4232b;
+  --danger-fg: #ffffff;
+  --focus: #7a5b00;
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0f0f11;
-  --panel: #0b0b0d;
-  --surface: #161619;
-  --surface-hover: #1c1c21;
-  --border: #26262c;
-  --border-strong: #36363e;
-  --fg: #ececef;
-  --muted: #a2a2ad;
-  --subtle: #8a8a96;
-  --accent: #8b87ff;
-  --accent-hover: #a5a1ff;
-  --accent-fg: #101014;
+  --bg: #0b1320;
+  --panel: #070d17;
+  --surface: #111c2d;
+  --surface-hover: #172538;
+  --border: #22344b;
+  --border-strong: #4a6484;
+  --fg: #e8eff8;
+  --muted: #a5b6cc;
+  --subtle: #8b9eb8;
+  --accent: #f5d547;
+  --accent-hover: #ffe680;
+  --accent-fg: #131a24;
+  --accent-strong: #f5d547;
   --success: #3fb950;
-  --warning: #d29922;
-  --danger: #f85149;
-  --focus: #8b87ff;
+  --warning: #fb923c;
+  --danger: #ff6b6b;
+  --danger-fg: #1a1112;
+  --focus: #f5d547;
   color-scheme: dark;
 }
 
@@ -90,7 +96,7 @@
   }
 
   dialog::backdrop {
-    background: rgb(0 0 0 / 0.55);
+    background: rgb(3 8 18 / 0.62);
   }
 
   html:has(dialog[open]) {
@@ -243,7 +249,7 @@ dialog[open]::backdrop {
 }
 
 ::view-transition-new(root) {
-  animation: theme-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: theme-reveal 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
   z-index: 9999;
 }
 

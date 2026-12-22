@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Composer } from './Composer';
@@ -89,6 +89,56 @@ describe('Composer', () => {
     expect(onAddBatch).toHaveBeenCalledWith([
       expect.objectContaining({ title: 'First task', priority: 'high', category: 'Work' }),
     ]);
+  });
+
+  it('ignores stale extraction results after cancelling and restarting', async () => {
+    vi.useRealTimers();
+    type Result = Awaited<ReturnType<typeof aiParser.parseTasksFromText>>;
+    let resolveFirst!: (value: Result) => void;
+    let resolveSecond!: (value: Result) => void;
+    const first = new Promise<Result>(resolve => {
+      resolveFirst = resolve;
+    });
+    const second = new Promise<Result>(resolve => {
+      resolveSecond = resolve;
+    });
+    vi.spyOn(aiParser, 'parseTasksFromText')
+      .mockReturnValueOnce(first)
+      .mockReturnValueOnce(second);
+
+    render(
+      <Composer onAdd={vi.fn()} onAddBatch={vi.fn()} onOpenSettings={vi.fn()} inputRef={createRef()} />
+    );
+
+    fireEvent.focus(screen.getByLabelText('New task title'));
+    fireEvent.click(screen.getByRole('button', { name: /paste notes/i }));
+    fireEvent.change(screen.getByLabelText('Notes to extract tasks from'), {
+      target: { value: 'Some notes' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Extract' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Extract' }));
+
+    resolveSecond({
+      source: 'local',
+      tasks: [{ title: 'Fresh task', priority: 'medium', category: 'General' }],
+    });
+    await waitFor(() => {
+      expect((screen.getByLabelText('Extracted task title') as HTMLInputElement).value).toBe(
+        'Fresh task'
+      );
+    });
+
+    await act(async () => {
+      resolveFirst({
+        source: 'local',
+        tasks: [{ title: 'Stale task', priority: 'medium', category: 'General' }],
+      });
+      await first;
+    });
+    expect((screen.getByLabelText('Extracted task title') as HTMLInputElement).value).toBe(
+      'Fresh task'
+    );
   });
 
   it('collapses metadata row when clicking or tabbing outside', async () => {

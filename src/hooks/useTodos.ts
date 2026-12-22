@@ -118,7 +118,9 @@ export function useTodos() {
 
   const recordUndo = useCallback((entry: UndoEntry) => {
     undoRef.current = entry;
-    setUndoState({ label: entry.label, at: Date.now() });
+    const at = Date.now();
+    setUndoState({ label: entry.label, at });
+    return at;
   }, []);
 
   const expireUndo = useCallback(() => {
@@ -272,9 +274,10 @@ export function useTodos() {
 
   const replaceTodos = useCallback(
     (next: Todo[], label: string) => {
-      recordUndo({ label, mode: 'replace', snapshot: todosRef.current });
+      const at = recordUndo({ label, mode: 'replace', snapshot: todosRef.current });
       todosRef.current = next;
       setTodos(next);
+      return at;
     },
     [recordUndo]
   );

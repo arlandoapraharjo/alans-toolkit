@@ -115,7 +115,11 @@ export default function App() {
   } = useCollections();
   const storageError = todoStorageError || collectionStorageError;
   const categoryNames = useMemo(() => collections.map(c => c.name), [collections]);
-  const deletedCollectionUndoRef = useRef<{ snapshot: CollectionItem[]; view: View } | null>(null);
+  const collectionUndoRef = useRef<{
+    at: number;
+    snapshot: CollectionItem[];
+    view: View;
+  } | null>(null);
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(readThemeMode);
   const [systemDark, setSystemDark] = useState<boolean>(getSystemDark);
@@ -249,7 +253,7 @@ export default function App() {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#0f0f11' : '#eeece6');
+      ?.setAttribute('content', theme === 'dark' ? '#0b1320' : '#edf2f9');
   }, [theme]);
 
   const changeThemeMode = useCallback((next: ThemeMode) => {
@@ -333,40 +337,49 @@ export default function App() {
       if (!ok) return false;
       const trimmed = newName.slice(0, 32).trim();
       if (trimmed && trimmed !== oldName) {
-        replaceTodos(
+        const at = replaceTodos(
           todos.map(t => (t.category === oldName ? { ...t, category: trimmed } : t)),
           `Renamed ${oldName}`
         );
+        collectionUndoRef.current = { at, snapshot: collections, view };
         if (view === `category:${oldName}`) setView(`category:${trimmed}`);
       }
       return true;
     },
-    [renameCollection, replaceTodos, todos, view]
+    [renameCollection, replaceTodos, todos, view, collections]
   );
 
   const handleUndo = useCallback(() => {
+    const pending = collectionUndoRef.current;
+    const matches = !!pending && pending.at === undoAt;
     undo();
-    const pending = deletedCollectionUndoRef.current;
-    if (pending) {
+    collectionUndoRef.current = null;
+    if (matches && pending) {
       setCollections(pending.snapshot);
       setView(pending.view);
-      deletedCollectionUndoRef.current = null;
     }
-  }, [undo, setCollections]);
+  }, [undo, undoAt, setCollections]);
 
   const handleDeleteCollection = useCallback(
     (name: string) => {
       if (name.toLowerCase() === 'general') return;
-      deletedCollectionUndoRef.current = { snapshot: collections, view };
       deleteCollection(name);
-      replaceTodos(
+      const at = replaceTodos(
         todos.map(t => (t.category === name ? { ...t, category: 'General' } : t)),
         `Deleted ${name}`
       );
+      collectionUndoRef.current = { at, snapshot: collections, view };
       if (view === `category:${name}`) setView('inbox');
     },
     [collections, deleteCollection, replaceTodos, todos, view]
   );
+
+  useEffect(() => {
+    const pending = collectionUndoRef.current;
+    if (pending && (!canUndo || pending.at !== undoAt)) {
+      collectionUndoRef.current = null;
+    }
+  }, [canUndo, undoAt]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -579,10 +592,7 @@ export default function App() {
         />
       )}
 
-      <PixelClickOverlay
-        enabled={pixelEffects}
-        accentColor={asciiSettings.activeId === 'off' ? undefined : asciiAppearance.inkColor}
-      />
+      <PixelClickOverlay enabled={pixelEffects} />
       </div>
     </MotionConfig>
   );

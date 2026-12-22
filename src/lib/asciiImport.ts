@@ -200,8 +200,8 @@ export function parseAsciiTextFile(fileName: string, content: string): ImportedA
     rows,
     fps,
     frames,
-    suggestedInk: '#a5a1ff',
-    suggestedBg: '#0f0f11',
+    suggestedInk: '#f5d547',
+    suggestedBg: '#0b1320',
     createdAt: Date.now(),
   };
 }

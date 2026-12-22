@@ -142,7 +142,7 @@ export function ChipSelect<T extends string>({
               >
                 {opt.dotClass && <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', opt.dotClass)} />}
                 <span className="flex-1 truncate">{opt.label}</span>
-                {isSelected && <Check className="h-3 w-3 shrink-0 text-accent" strokeWidth={2} />}
+                {isSelected && <Check className="h-3 w-3 shrink-0 text-accent-strong" strokeWidth={2} />}
               </button>
             );
           })}

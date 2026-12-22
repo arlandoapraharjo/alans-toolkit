@@ -75,6 +75,8 @@ export function Composer({
     if (notesOpen) notesRef.current?.focus();
   }, [notesOpen]);
 
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   useEffect(() => {
     if (!focused) return;
     const onDocPointer = (e: PointerEvent) => {
@@ -142,6 +144,7 @@ export function Composer({
     setParsed(null);
     try {
       const result = await parseTasksFromText(notes, { signal: controller.signal, categories });
+      if (abortRef.current !== controller) return;
       setWarning(result.warning ?? null);
       if (!result.tasks.length) {
         setError('No tasks found. Add a little more detail and try again.');
@@ -149,13 +152,14 @@ export function Composer({
         setParsed(result.tasks.map((task, id) => ({ id, checked: true, task })));
       }
     } catch (err: unknown) {
+      if (abortRef.current !== controller) return;
       if (err instanceof Error && err.name === 'AbortError') return;
       setError('Extraction failed. Check your AI settings or try again.');
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
+        setParsing(false);
       }
-      setParsing(false);
     }
   }
 
@@ -191,7 +195,7 @@ export function Composer({
   return (
     <div
       ref={rootRef}
-      className="group rounded-lg border border-border bg-surface transition-[border-color,box-shadow] focus-within:border-accent/60 focus-within:ring-2 focus-within:ring-accent/15"
+      className="group rounded-lg border border-border bg-surface transition-[border-color,box-shadow] focus-within:border-accent-strong/60 focus-within:ring-2 focus-within:ring-accent-strong/20"
       onFocus={() => setFocused(true)}
       onBlur={e => {
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) {
@@ -201,7 +205,7 @@ export function Composer({
     >
       <form onSubmit={submit} className="flex items-center gap-2 px-3">
         <Plus
-          className="h-4 w-4 shrink-0 text-subtle transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:rotate-90 group-focus-within:text-accent"
+          className="h-4 w-4 shrink-0 text-subtle transition-[transform,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-focus-within:rotate-90 group-focus-within:text-accent-strong"
           strokeWidth={2}
         />
         <input

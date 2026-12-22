@@ -112,7 +112,7 @@ export function TaskDetail({
                       updateSubtasks(subtasks.filter(s => s.id !== sub.id));
                     }
                   }}
-                  className={`min-w-0 flex-1 rounded-sm bg-transparent px-1 text-xs ${
+                  className={`min-w-0 flex-1 rounded-sm bg-transparent px-1 text-[13px] ${
                     sub.completed ? 'text-muted line-through' : 'text-fg'
                   }`}
                 />
@@ -156,14 +156,14 @@ export function TaskDetail({
               }}
               placeholder="Add a subtask…"
               aria-label="New subtask title"
-              className="min-w-0 flex-1 bg-transparent px-1 text-xs text-fg placeholder:text-subtle"
+              className="min-w-0 flex-1 bg-transparent px-1 text-[13px] text-fg placeholder:text-subtle"
             />
           </div>
         ) : (
           <button
             type="button"
             onClick={() => setAddingSubtask(true)}
-            className="flex items-center gap-2 rounded-full px-2 py-1 text-xs text-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            className="flex items-center gap-2 rounded-full px-2 py-1 text-[13px] text-muted transition-colors hover:bg-surface-hover hover:text-fg"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
             Add a subtask
@@ -182,7 +182,7 @@ export function TaskDetail({
           onChange({ notes: e.target.value });
           onEdit();
         }}
-        className="block max-h-60 w-full resize-none overflow-y-auto rounded-md border border-transparent bg-transparent px-1 py-1 font-reading text-[15px] leading-[26px] placeholder:text-subtle focus:border-border"
+        className="block max-h-60 w-full resize-none overflow-y-auto rounded-md border border-transparent bg-transparent px-1 py-1 font-reading text-xs leading-5 placeholder:text-subtle focus:border-border"
       />
 
       <div className="flex flex-wrap items-center gap-0.5">

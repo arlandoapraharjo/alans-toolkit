@@ -10,16 +10,43 @@ export const DEFAULT_ASCII_SETTINGS: AsciiSettings = {
   opacity: 0.14,
   speed: 1,
   colorMode: 'auto',
-  customInk: '#8b87ff',
+  customInk: '#f5d547',
   bgMode: 'theme',
-  customBg: '#0b1020',
+  customBg: '#0b1320',
 };
 
 const VALID_COLOR_MODES: AsciiColorMode[] = ['auto', 'custom', 'original'];
 const VALID_BG_MODES: AsciiBgMode[] = ['theme', 'adapt', 'custom'];
+// Old purple and blue accent defaults should follow the current yellow accent.
+const LEGACY_ACCENT_INKS = new Set([
+  '#8b87ff',
+  '#a5a1ff',
+  '#524ec4',
+  '#4541ad',
+  '#7aa2f7',
+  '#9db8f5',
+]);
 
 function isHexColor(v: unknown): v is string {
   return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
+}
+
+// Retired background swatches and the old default map to the blue-family set.
+const LEGACY_ACCENT_BGS: Record<string, string> = {
+  '#0b1020': '#0b1320',
+  '#0f0f11': '#0b1320',
+  '#07131e': '#081320',
+  '#051108': '#12233d',
+  '#160b07': '#1e3a5f',
+  '#f5f3ee': '#edf2f9',
+};
+
+export function normalizeAccentInk(ink: string): string {
+  return LEGACY_ACCENT_INKS.has(ink.toLowerCase()) ? DEFAULT_ASCII_SETTINGS.customInk : ink;
+}
+
+export function normalizeAccentBg(bg: string): string {
+  return LEGACY_ACCENT_BGS[bg.toLowerCase()] ?? bg;
 }
 
 export function loadAsciiSettings(): AsciiSettings {
@@ -27,6 +54,7 @@ export function loadAsciiSettings(): AsciiSettings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return DEFAULT_ASCII_SETTINGS;
     const obj = JSON.parse(raw) as Record<string, unknown>;
+    const storedInk = isHexColor(obj.customInk) ? obj.customInk : DEFAULT_ASCII_SETTINGS.customInk;
     return {
       activeId: typeof obj.activeId === 'string' && obj.activeId ? obj.activeId : DEFAULT_ASCII_SETTINGS.activeId,
       opacity:
@@ -38,9 +66,11 @@ export function loadAsciiSettings(): AsciiSettings {
           ? Math.max(0.25, Math.min(2.5, obj.speed))
           : DEFAULT_ASCII_SETTINGS.speed,
       colorMode: VALID_COLOR_MODES.find(m => m === obj.colorMode) ?? DEFAULT_ASCII_SETTINGS.colorMode,
-      customInk: isHexColor(obj.customInk) ? obj.customInk : DEFAULT_ASCII_SETTINGS.customInk,
+      customInk: normalizeAccentInk(storedInk),
       bgMode: VALID_BG_MODES.find(m => m === obj.bgMode) ?? DEFAULT_ASCII_SETTINGS.bgMode,
-      customBg: isHexColor(obj.customBg) ? obj.customBg : DEFAULT_ASCII_SETTINGS.customBg,
+      customBg: isHexColor(obj.customBg)
+        ? normalizeAccentBg(obj.customBg)
+        : DEFAULT_ASCII_SETTINGS.customBg,
     };
   } catch {
     return DEFAULT_ASCII_SETTINGS;

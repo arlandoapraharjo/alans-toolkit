@@ -39,33 +39,47 @@ Components use token utilities (`bg-surface`, `text-muted`), never raw `zinc-*` 
   --color-accent:      var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-fg:   var(--accent-fg);
+  --color-accent-strong: var(--accent-strong);
   --color-success:     var(--success);
   --color-warning:     var(--warning);
   --color-danger:      var(--danger);
+  --color-danger-fg:   var(--danger-fg);
   --color-focus:       var(--focus);
 }
 ```
 
 ### Color
 
+Blue daylight / deep navy neutrals with a single yellow accent. The surfaces carry the blue
+identity; yellow marks selection, focus, and the primary action.
+
+Yellow is bright in both themes, so it has two roles:
+- `accent` is the **fill** (primary button, checked box, segmented thumb, logo). Its text is always
+  dark `accent-fg`, never white.
+- `accent-strong` is the **readable accent mark** for text, icons, outlines, selection bars, and
+  progress on top of neutral surfaces. In light mode it is deep gold; in dark mode it matches the
+  bright yellow accent.
+
 | Token | Dark | Light | Use |
 |---|---|---|---|
-| `bg` | `#0f0f11` | `#eeece6` | App background, main pane |
-| `panel` | `#0b0b0d` | `#e7e4dc` | Sidebar, top bar |
-| `surface` | `#161619` | `#f7f5ef` | Composer, menus, dialogs |
-| `surface-hover` | `#1c1c21` | `#e0ddd5` | Row hover, sidebar hover |
-| `border` | `#26262c` | `#cbc7bd` | All 1px separators |
-| `border-strong` | `#36363e` | `#8c877b` | Inputs, focus-adjacent edges |
-| `fg` | `#ececef` | `#1f1e1b` | Primary text |
-| `muted` | `#a2a2ad` | `#54524c` | Secondary text, meta |
-| `subtle` | `#71717c` | `#635f58` | Placeholders, disabled, hints |
-| `accent` | `#8b87ff` | `#524ec4` | Selection, links, primary button |
-| `accent-hover` | `#a5a1ff` | `#4541ad` | Hover state |
-| `accent-fg` | `#101014` | `#ffffff` | Text on accent |
-| `success` | `#3fb950` | `#1a6b31` | "All done", import success |
-| `warning` | `#d29922` | `#855800` | Medium priority dot, quota warning |
-| `danger` | `#f85149` | `#b3262d` | High priority, destructive actions |
-| `focus` | `#8b87ff` | `#524ec4` | Focus ring only (2px, 2px offset) |
+| `bg` | `#0b1320` | `#edf2f9` | App background, main pane |
+| `panel` | `#070d17` | `#e3eaf4` | Sidebar, top bar |
+| `surface` | `#111c2d` | `#f8fbff` | Composer, menus, dialogs |
+| `surface-hover` | `#172538` | `#dce5f2` | Row hover, sidebar hover |
+| `border` | `#22344b` | `#c0cee0` | All 1px separators |
+| `border-strong` | `#4a6484` | `#71839c` | Inputs, focus-adjacent edges |
+| `fg` | `#e8eff8` | `#0f1b2d` | Primary text |
+| `muted` | `#a5b6cc` | `#41546d` | Secondary text, meta |
+| `subtle` | `#8b9eb8` | `#526580` | Placeholders, disabled, hints |
+| `accent` | `#f5d547` | `#facc15` | Yellow fill: primary button, checked box, thumb |
+| `accent-hover` | `#ffe680` | `#eab308` | Hover fill |
+| `accent-fg` | `#131a24` | `#0f1b2d` | Text/icon on accent fill (always dark) |
+| `accent-strong` | `#f5d547` | `#7a5b00` | Readable accent: links, icons, bars, borders, progress |
+| `success` | `#3fb950` | `#126b34` | "All done", import success |
+| `warning` | `#fb923c` | `#a84700` | Medium priority dot, quota warning (orange, kept distinct from yellow) |
+| `danger` | `#ff6b6b` | `#b4232b` | High priority, destructive actions |
+| `danger-fg` | `#1a1112` | `#ffffff` | Text on danger fill |
+| `focus` | `#f5d547` | `#7a5b00` | Focus ring only (2px, 2px offset) |
 
 Rules:
 - Priority is a **7px dot + text where space allows**: high = danger, medium = warning, low = subtle.
@@ -74,6 +88,8 @@ Rules:
   `surface-hover`, `text-fg`, and its icon becomes the single accent mark.
 - Accent is never used for decoration — only selection (active nav icon, selected task bar), focus,
   links, and the primary action; not category chips or decorative icons.
+- Never use `accent` for text, icons, borders, or focus rings on a neutral surface — use
+  `accent-strong`. Never use `accent-fg` on `danger` — use `danger-fg`.
 
 ### Typography
 
@@ -217,16 +233,16 @@ The sidebar is the only place counts appear twice (smart list + collection), and
 
 ### Checkbox
 16×16, radius 4, 1.5px border `border-strong`. Unchecked fill `transparent`. Hover border `muted`.
-Checked: fill `accent`, white check, no border. Transition 120ms. The whole row is not a toggle —
+Checked: fill `accent`, `accent-fg` check, no border. Transition 120ms. The whole row is not a toggle —
 only the box (and `x` when selected). Hit area padded to 28px.
 
 ### TaskRow
 Layout: grip (16, visible on hover only) · checkbox · title (flex) · meta · actions (hover).
 - Height 40px single-line; title truncates with ellipsis. Detail expands below.
 - Hover: `surface-hover`; no border change, no lift, no shadow.
-- Selected (keyboard): 2px left accent bar + `surface-hover`.
+- Selected (keyboard): 2px left `accent-strong` bar + `surface-hover`.
 - Completed: title `muted` + `line-through`; row stays in place; no fade-out.
-- Meta right: due date (`today` in accent, `overdue` in danger, else `muted`), estimate mono,
+- Meta right: due date (`today` in accent-strong, `overdue` in danger, else `muted`), estimate mono,
   7px priority dot. Category is **not** shown in the row when you're inside that collection;
   in Inbox it shows as plain `muted` text, not a colored chip.
 - Actions: delete in the row; toggle via the checkbox; metadata and notes edit in the inline detail.
@@ -246,13 +262,14 @@ the task stays on the row, not in the detail.
 Always visible at the top of the list. A single bordered box (`surface`, `border`, 16px radius).
 Row 1: `+` icon, input (`text-sm`, 44px), pill `Add` primary button on the right.
 Row 2 (revealed on focus or when values exist): collection · due · estimate · priority chips.
-Chips are 24px height, full pill radius, `surface-hover` at rest, `accent` 12% + accent text when set.
+Chips are 24px height, full pill radius, `surface` + `border-strong` at rest; the open menu marks the
+selected option with an `accent-strong` check.
 `⌘Enter` opens the paste-notes panel (textarea + "Extract tasks" / "Add all" preview).
 No mode tabs, no "Single task vs AI" toggle.
 
 ### TextField / Select / DateInput
 Height 32, full pill radius for single-line controls; note textareas are 12px (`rounded-md`).
-`bg-bg`, 1px `border-strong`. Focus: border `accent` + ring. Placeholder
+`bg-bg`, 1px `border-strong`. Focus: border `accent-strong` + ring. Placeholder
 `subtle`. Labels are 12px `muted` above the field, never floating, never placeholder-as-label.
 
 ### SearchField
@@ -269,7 +286,7 @@ a danger button and require a second click; no typed confirmations.
 ### CommandPalette
 Anchored 15% from the top, 640px max, 28px dialog radius, border, one shadow. Search input is a
 full pill. Results grouped: Destinations · Actions · Tasks. Rows 36px, 12px radius, selected row
-`surface-hover` + 2px accent bar, 12px muted shortcut on the right. Empty result: one line.
+`surface-hover` + 2px `accent-strong` bar, 12px muted shortcut on the right. Empty result: one line.
 Footer: 11px mono `↑↓ navigate · ↵ open · esc close`.
 
 ### Toast
@@ -285,7 +302,7 @@ Centered in the content column, 240px max, no card, no border. 20px icon `subtle
 - "No results for “{q}”" → "Clear search"
 
 ### Progress
-3px track `border`, fill `accent`, full pill radius, no animation on mount beyond a 180ms width ease.
+3px track `border`, fill `accent-strong`, full pill radius, no animation on mount beyond a 180ms width ease.
 Shown only on Inbox and collections, never on Completed/search.
 
 ### Kbd
@@ -305,7 +322,7 @@ Use sparingly: icon-only controls and truncated titles. Delay 400ms, 11px, `surf
 | Hover | Background shifts one step. Never scale, lift, or glow. |
 | Focus | `2px` ring in `focus`, `2px` offset, always visible — not only on some elements. |
 | Active/pressed | Background one step darker; no scale bounce. |
-| Selected | `surface-hover`; task rows and palette options add a 2px accent bar, sidebar nav uses an accent icon. Must be visible without hover. |
+| Selected | `surface-hover`; task rows and palette options add a 2px `accent-strong` bar, sidebar nav uses an `accent-strong` icon. Must be visible without hover. |
 | Disabled | 50% opacity, no pointer events, `aria-disabled`. |
 | Loading | Inline spinner + "Extracting…" text; never a full-screen overlay. |
 | Error | 13px `danger` text next to the control; one sentence, what to do next. |

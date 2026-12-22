@@ -40,7 +40,8 @@ describe('asciiGallery', () => {
     expect(adapted.useOriginalColors).toBe(true);
     expect(adapted.bgColor).toBe('#f5f0e6');
     expect(isLightHex('#f5f0e6')).toBe(true);
-    expect((adapted.workspaceStyle as Record<string, string>)['--fg']).toBe('#191919');
+    expect((adapted.workspaceStyle as Record<string, string>)['--fg']).toBe('#0f1b2d');
+    expect((adapted.workspaceStyle as Record<string, string>)['--accent-strong']).toBe('#7a5b00');
 
     const custom = resolveAsciiAppearance(
       {
@@ -56,6 +57,28 @@ describe('asciiGallery', () => {
     expect(custom.useOriginalColors).toBe(false);
     expect(custom.inkColor).toBe('#00ff88');
     expect(custom.bgColor).toBe('#081018');
-    expect((custom.workspaceStyle as Record<string, string>)['--fg']).toBe('#ececef');
+    expect((custom.workspaceStyle as Record<string, string>)['--fg']).toBe('#e8eff8');
+    expect((custom.workspaceStyle as Record<string, string>)['--accent-strong']).toBe('#f5d547');
+  });
+
+  it('migrates legacy accent ink suggestions on saved imports', () => {
+    const imported: ImportedAsciiItem = {
+      id: 'import:legacy',
+      name: 'Legacy',
+      sourceType: 'gif',
+      cols: 2,
+      rows: 1,
+      fps: 1,
+      frames: ['**'],
+      suggestedInk: '#9db8f5',
+      suggestedBg: '#0f0f11',
+      createdAt: 1,
+    };
+    const resolved = resolveAsciiAppearance(
+      { ...DEFAULT_ASCII_SETTINGS, activeId: 'import:legacy', bgMode: 'adapt' },
+      [imported]
+    );
+    expect(resolved.inkColor).toBe('#f5d547');
+    expect(resolved.bgColor).toBe('#0b1320');
   });
 });
