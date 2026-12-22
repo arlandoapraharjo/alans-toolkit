@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Loader2, Plus, Repeat, Sparkles, X } from 'lucide-react';
+import { Check, Loader2, Plus, Repeat, Settings, Sparkles, X } from 'lucide-react';
 import { parseTasksFromText, type ParsedTask } from '../../services/aiParser';
 import { formatDue } from '../../lib/date';
 import { parseQuickAdd, stripQuickAddToken } from '../../lib/quickAdd';
@@ -78,15 +78,28 @@ export function Composer({
   useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
-    if (!focused) return;
+    if (!focused && !notesOpen) return;
     const onDocPointer = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) {
         setFocused(false);
+        // Keep the draft notes, just collapse the panel.
+        setNotesOpen(false);
       }
     };
     document.addEventListener('pointerdown', onDocPointer);
     return () => document.removeEventListener('pointerdown', onDocPointer);
-  }, [focused]);
+  }, [focused, notesOpen]);
+
+  useEffect(() => {
+    if (!notesOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setNotesOpen(false);
+      inputRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [notesOpen, inputRef]);
 
   const quick = parseQuickAdd(title, categories);
 
@@ -469,14 +482,15 @@ export function Composer({
               type="button"
               onClick={() => void extract()}
               disabled={!notes.trim() || parsing}
-              className="flex h-7 items-center gap-1.5 rounded-full border border-border px-3 text-xs text-fg transition-colors hover:bg-surface-hover disabled:opacity-50"
+              aria-label={parsing ? 'Extracting…' : 'Extract'}
+              title={parsing ? 'Extracting…' : 'Extract tasks'}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-border text-fg transition-colors hover:border-border-strong hover:bg-surface-hover disabled:opacity-50"
             >
               {parsing ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} />
               ) : (
                 <Sparkles className="h-3.5 w-3.5" strokeWidth={1.75} />
               )}
-              {parsing ? 'Extracting…' : 'Extract'}
             </button>
 
             {parsing && (
@@ -503,8 +517,9 @@ export function Composer({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="ml-auto text-[11px] text-muted hover:text-fg"
+              className="ml-auto inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-[11px] text-muted transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-strong/40"
             >
+              <Settings className="h-3.5 w-3.5" strokeWidth={1.75} />
               AI settings
             </button>
             <button

@@ -6,6 +6,9 @@ Status: **Items 1–3 shipped; A1 follow-up and Items 4–5 open**
 > Items 1–3 (**Custom Collections**, **Subtasks**, and **Recurring Tasks**) have been implemented.
 > The security hardening pass in [archive/ACTION-PLAN.md](archive/ACTION-PLAN.md) is complete.
 > Remaining work: the **A1** `collectionId` follow-up below, then Items 4–5 (**IndexedDB** and **PWA**).
+>
+> Expanding the app into a toolbox of local tools (PDF, images, text/data) is planned separately in
+> [EXPANSION-PLAN.md](EXPANSION-PLAN.md). That plan depends on Items 4–5 for public launch.
 
 ## Remaining work
 

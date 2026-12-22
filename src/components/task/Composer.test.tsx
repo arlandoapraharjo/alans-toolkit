@@ -141,6 +141,34 @@ describe('Composer', () => {
     );
   });
 
+  it('closes the notes panel on outside tap or Escape and keeps the draft', async () => {
+    vi.useRealTimers();
+    render(
+      <Composer onAdd={vi.fn()} onAddBatch={vi.fn()} onOpenSettings={vi.fn()} inputRef={createRef()} />
+    );
+
+    fireEvent.focus(screen.getByLabelText('New task title'));
+    fireEvent.click(screen.getByRole('button', { name: /paste notes/i }));
+    const notes = screen.getByLabelText('Notes to extract tasks from');
+    fireEvent.change(notes, { target: { value: 'Draft notes' } });
+
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Notes to extract tasks from')).toBeNull();
+    });
+
+    fireEvent.focus(screen.getByLabelText('New task title'));
+    fireEvent.click(screen.getByRole('button', { name: /paste notes/i }));
+    expect((screen.getByLabelText('Notes to extract tasks from') as HTMLTextAreaElement).value).toBe(
+      'Draft notes'
+    );
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Notes to extract tasks from')).toBeNull();
+    });
+  });
+
   it('collapses metadata row when clicking or tabbing outside', async () => {
     vi.useRealTimers();
     render(
