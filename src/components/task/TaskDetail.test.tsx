@@ -20,17 +20,18 @@ const baseTodo: Todo = {
 describe('TaskDetail subtasks', () => {
   it('adds, toggles, and removes subtasks without altering parent completion', () => {
     const onChange = vi.fn();
+    const onEdit = vi.fn();
 
     render(
       <TaskDetail
         todo={baseTodo}
+        saved={false}
         onChange={onChange}
-        onToggle={vi.fn()}
-        onDelete={vi.fn()}
-        onClose={vi.fn()}
+        onEdit={onEdit}
       />
     );
 
+    fireEvent.click(screen.getByRole('button', { name: 'Add a subtask' }));
     const input = screen.getByLabelText('New subtask title');
     fireEvent.change(input, { target: { value: 'Publish notes' } });
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -41,6 +42,7 @@ describe('TaskDetail subtasks', () => {
         expect.objectContaining({ title: 'Publish notes', completed: false }),
       ],
     });
+    expect(onEdit).toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Toggle subtask Tag release' }));
     expect(onChange).toHaveBeenLastCalledWith({
@@ -52,51 +54,28 @@ describe('TaskDetail subtasks', () => {
   });
 });
 
-describe('TaskDetail actions', () => {
-  it('toggles completion and closes from the header controls', () => {
-    const onToggle = vi.fn();
-    const onClose = vi.fn();
+describe('TaskDetail editing', () => {
+  it('marks notes edits and shows the saved indicator only when saved', () => {
+    const onChange = vi.fn();
+    const onEdit = vi.fn();
 
-    render(
-      <TaskDetail
-        todo={baseTodo}
-        onChange={vi.fn()}
-        onToggle={onToggle}
-        onDelete={vi.fn()}
-        onClose={onClose}
-      />
+    const { rerender } = render(
+      <TaskDetail todo={baseTodo} saved={false} onChange={onChange} onEdit={onEdit} />
     );
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Mark complete' }));
-    expect(onToggle).toHaveBeenCalledOnce();
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Release checklist' } });
+    expect(onChange).toHaveBeenLastCalledWith({ notes: 'Release checklist' });
+    expect(onEdit).toHaveBeenCalledOnce();
+    expect(screen.getByText('Saved').style.opacity).toBe('0');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close task details' }));
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
-  it('requires confirmation before deleting', () => {
-    const onDelete = vi.fn();
-
-    render(
+    rerender(
       <TaskDetail
-        todo={baseTodo}
-        onChange={vi.fn()}
-        onToggle={vi.fn()}
-        onDelete={onDelete}
-        onClose={vi.fn()}
+        todo={{ ...baseTodo, notes: 'Release checklist' }}
+        saved
+        onChange={onChange}
+        onEdit={onEdit}
       />
     );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Task actions' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete task' }));
-    expect(onDelete).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(onDelete).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Task actions' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete task' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(onDelete).toHaveBeenCalledOnce();
+    expect(screen.getByText('Saved').style.opacity).toBe('1');
   });
 });

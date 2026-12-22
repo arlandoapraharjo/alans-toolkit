@@ -1,7 +1,11 @@
 # Action Plan — Review Follow-up, Security & QOL
 
-Status: **ready to execute** · Baseline commit: `23cad81` · Scope: security, correctness, QOL, a11y, tooling, docs.
-This file supersedes the draft in `~/.opencode/plan/ACTION-PLAN.md`.
+Status: **archived (completed)** · Baseline commit: `23cad81` · Scope: security, correctness, QOL, a11y, tooling, docs.
+
+> [!NOTE]
+> All items in this plan shipped except **A1** (`collectionId` migration), which moved to
+> [`../ROADMAP.md`](../ROADMAP.md). The file is kept as a historical record; see the
+> [archive index](README.md) for the current doc set.
 
 **How to execute:** work top to bottom, one item per commit, conventional message. Each item lists where to change, what to verify, and effort. Check the box when done and tick the commit line in §9. Run `npm run lint && npm run typecheck && npm test && npm run build` before every commit; add or adjust a test whenever the item is testable. Do not change behaviour outside the listed items — if you find something new, append it to §10 instead of fixing it silently. `docs/AGENTS.md` global rules still apply (tokens, no new deps, quiet aesthetic).
 
@@ -109,7 +113,7 @@ Severity is for a **local-first app with no backend**. There is no server to bre
 
 ## 4. Architecture & accessibility
 
-- [ ] **A1 — `collectionId` instead of category name (L).** The structural fix behind rename/delete/orphan bugs. Follow `docs/ROADMAP.md` §1: add `Collection { id, name, icon, order }`, store `collectionId` on `Todo`, migrate `category` → `collectionId` on load, keep the v2 key read-only for one release, protect a `general` collection. Do this **before** any further collection feature, after B3/B8 so the tests exist. *1 day.*
+- [ ] **A1 — `collectionId` instead of category name (L).** The structural fix behind rename/delete/orphan bugs. Follow `docs/ROADMAP.md` §1: add `Collection { id, name, icon, order }`, store `collectionId` on `Todo`, migrate `category` → `collectionId` on load, keep the v2 key read-only for one release, protect a `general` collection. Do this **before** any further collection feature, after B3/B8 so the tests exist. *Moved to [`../ROADMAP.md`](../ROADMAP.md) — still open.* *1 day.*
 - [x] **A2 — Finish or drop the listbox pattern (M).** `role="listbox"` with `role="option"` children that contain buttons (toggle, delete, expand) is invalid ARIA and there is no `aria-activedescendant`. Either keep the global `j/k` handler and use plain `<ul>/<li>` with `aria-current="true"` on the selected row (**recommended**, smallest diff), or go full listbox with non-interactive options and a menu for actions. Do not leave the middle ground. Keyboard test for the chosen pattern. *30 min (option a).*
 - [x] **A3 — Error boundary (S).** One class component around `<App/>`: "Something broke. Your tasks are still in this browser." with **Export JSON** (reuse `exportTodos` with the last good snapshot) and **Reload**. Test that a throwing child renders the fallback. *30 min.*
 - [x] **A4 — Cross-tab collections + storage errors (S).** Add the `storage` listener `useTodos` has to `useCollections` so two tabs cannot disagree about names/collections; include Q12. *30 min.*

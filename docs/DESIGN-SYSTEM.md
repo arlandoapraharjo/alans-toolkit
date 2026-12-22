@@ -229,15 +229,18 @@ Layout: grip (16, visible on hover only) · checkbox · title (flex) · meta · 
 - Meta right: due date (`today` in accent, `overdue` in danger, else `muted`), estimate mono,
   7px priority dot. Category is **not** shown in the row when you're inside that collection;
   in Inbox it shows as plain `muted` text, not a colored chip.
-- Actions: edit, delete. Opacity 100 on hover/focus-within, 60 at rest on touch.
+- Actions: delete in the row; toggle via the checkbox; metadata and notes edit in the inline detail.
+  Delete is opacity 100 on hover/focus-within and always visible on touch. The row grip starts drag
+  on desktop and on touch via long-press; a drag release swallows the resulting click.
 
 ### TaskDetail (inline, not a modal)
 Expands under the row, `surface` background, bottom corners 16px matching the open row, 1px
 border, 12px padding, 12px gap.
-Fields: note textarea (serif 15/26, auto-grow, no visible border until focus), then a quiet row
-of native `<input type="date">`, estimate select, priority select, collection select.
-`Esc` collapses. "Delete" bottom-left in danger ghost. No Save button — autosave + "Saved" text
-that fades after 1.5s.
+Fields: one-level subtasks (checkbox, editable title, remove, add-on-Enter), note textarea
+(serif 15/26, auto-grow, no visible border until focus), then a quiet chip row of custom
+accessible pickers (due date popover, estimate combobox, priority/collection/repeat selects).
+`Esc` collapses. No Save button — autosave + quiet "Saved" text that fades after 1.5s. Deleting
+the task stays on the row, not in the detail.
 
 ### Composer
 Always visible at the top of the list. A single bordered box (`surface`, `border`, 16px radius).
@@ -318,6 +321,11 @@ Use sparingly: icon-only controls and truncated titles. Delay 400ms, 11px, `surf
 - Focus visible on every interactive element, including custom rows and the drag grip.
 - Semantics: `<nav>` for the sidebar, `<main>`, `<ul>/<li>` for lists, real `<button>`,
   `<dialog>` for modals, `aria-current="page"` for the active sidebar item.
+- Task list ARIA: rows are plain `<li>` items with `aria-current="true"` on the selected row.
+  Do **not** wrap interactive row buttons in `role="listbox"`/`role="option"` (invalid ARIA with
+  nested controls); global `j`/`k`/arrows move selection, `x`/Space toggles, `Enter` expands,
+  `Backspace`/`Delete` deletes and moves focus to the next row (or previous at the end).
+  Reordering is `Alt+ArrowUp/Down` on the selected row, only when sort is manual.
 - Live regions: progress/count changes (`aria-live="polite"`), toasts (`role="status"`).
 - Touch targets ≥ 44×44 on coarse pointers.
 - Zoom to 200% supported; no `user-scalable=no`.

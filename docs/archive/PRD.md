@@ -1,6 +1,8 @@
 # PRD — Overclocked: Obsidian-clean task workspace
 
-Status: draft for approval · Owner: you · Scope: local web app, single user, no backend
+Status: **archived (implemented / superseded)** — this was the v1 refactor brief. The current
+product is described in [`../../README.md`](../../README.md); remaining work lives in
+[`../ROADMAP.md`](../ROADMAP.md). Kept for historical reference.
 
 ---
 

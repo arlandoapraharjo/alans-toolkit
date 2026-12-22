@@ -1,15 +1,33 @@
-# Overclocked To-Do — Phase 5 Roadmap
+# Overclocked To-Do — Roadmap
 
-Status: **Items 1–3 shipped; Items 4–5 planned**
+Status: **Items 1–3 shipped; A1 follow-up and Items 4–5 open**
 
 > [!NOTE]
-> Items 1–3 (**Custom Collections**, **Subtasks**, and **Recurring Tasks**) have been implemented. Items 4–5 (**IndexedDB** and **PWA**) remain planned for a future release. See [ACTION-PLAN.md](ACTION-PLAN.md) and [SECURITY.md](SECURITY.md) for the security hardening pass.
+> Items 1–3 (**Custom Collections**, **Subtasks**, and **Recurring Tasks**) have been implemented.
+> The security hardening pass in [archive/ACTION-PLAN.md](archive/ACTION-PLAN.md) is complete.
+> Remaining work: the **A1** `collectionId` follow-up below, then Items 4–5 (**IndexedDB** and **PWA**).
+
+## Remaining work
+
+| ID | Item | Effort | Notes |
+| :--- | :--- | :--- | :--- |
+| A1 | Migrate `Todo.category` (display name) to immutable `collectionId`; keep v2 key read-only for one release; protect a `general` collection. Carried over from the archived action plan. | ~1 day | Do before further collection features. |
+| 4 | Storage move: `localStorage` → IndexedDB | Medium | Details below. |
+| 5 | PWA: manifest, icons, service worker, offline | Medium | Details below. |
+
+## Shipped beyond the original roadmap
+
+- ASCII backdrop gallery: built-in presets plus local import of GIF/video/image/text as ASCII animation
+  (`oc.ascii.v1`, IndexedDB `oc-ascii-gallery`).
+- Optional pixel-burst effects (`oc.pixelEffects.v1`), ink theme transition, directional view
+  transitions, and rolling counters.
+- Drag-click guard so finishing a reorder does not trigger row actions.
 
 ---
 
 ## 1. Custom Collections — **Shipped**
 
-Implemented via `useCollections` (`oc.collections.v1`) with 8 Lucide icons, inline create/rename/delete in `Sidebar`, `General` protection, symmetric undo, and dynamic AI/quick-add integration. (Future note: migrating `Todo.category` to an immutable `collectionId` remains tracked as `A1` in `ACTION-PLAN.md`.)
+Implemented via `useCollections` (`oc.collections.v1`) with 8 Lucide icons, inline create/rename/delete in `Sidebar`, `General` protection, symmetric undo, and dynamic AI/quick-add integration. (Follow-up: migrating `Todo.category` to an immutable `collectionId` is still open as **A1** above.)
 
 ### Data Model Change
 - Add `Collection` interface:
@@ -68,12 +86,12 @@ Allow breaking a task into a single-level checklist of subtasks with a compact p
 
 ## 3. Recurring Tasks
 
-Support `daily`, `weekly`, and `weekdays` recurrence rules that spawn the next scheduled instance when a task is completed.
+Support `daily`, `weekly`, `weekdays`, and `monthly` recurrence rules that spawn the next scheduled instance when a task is completed.
 
 ### Data Model Change
 - Add `RecurrenceRule` and optional field on `Todo`:
   ```ts
-  export type RecurrenceRule = 'daily' | 'weekly' | 'weekdays';
+  export type RecurrenceRule = 'daily' | 'weekly' | 'weekdays' | 'monthly';
 
   // On Todo:
   recurrence?: RecurrenceRule;

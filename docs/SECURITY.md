@@ -9,6 +9,7 @@ Overclocked To-Do is a **local-first browser application with no backend**. Ther
 | Task list & collections | `localStorage` (`oc.tasks.v2`, `oc.collections.v1`) | Malicious imported JSON, XSS on the same origin, cross-tab overwrite |
 | AI provider API key | `sessionStorage` (default) or `localStorage` (`oc_todo_ai_settings_v2`) | Malicious script on origin, casual inspection of local storage, error log leakage |
 | AI extraction responses | Ephemeral memory → task state | Prompt injection inside `<untrusted_user_input>`, oversized or malformed JSON, HTML tags |
+| ASCII gallery settings & imports | `localStorage` (`oc.ascii.v1`) and IndexedDB (`oc-ascii-gallery`) | Oversized/hostile media files, storage quota abuse |
 
 ## Current Mitigations
 
@@ -17,6 +18,9 @@ Overclocked To-Do is a **local-first browser application with no backend**. Ther
 - **Prompt Injection & Output Bounds:** Raw brain-dump text is capped at 4,000 chars, stripped of control/bidi characters, wrapped in `<untrusted_user_input>`, parsed via strict provider schemas (`responseSchema` / `json_schema` / forced tool call), capped at 50 items, and sanitized (`<tag>` stripped on AI output; React escapes all rendered text).
 - **Backup Validation:** `parseBackup` caps imports at 5,000 items and normalizes every record into fresh objects via `normalizeTodo`.
 - **Key Handling:** Gemini keys are sent via `x-goog-api-key` header (never query params); `maskSensitiveInfo` redacts active keys, `AIza...`, `sk-proj-`, `sk-svcacct-`, `sk-ant-api03-`, generic `sk-...`, and `Bearer` tokens from warnings/logs; `sessionStorage` is the default tier; `obfuscate` uses UTF-8 `TextEncoder` + XOR + base64 and fails closed.
+- **ASCII Imports:** GIF/video/image/text files are decoded locally in the browser into bounded ASCII
+  frames (≤ 80×40 cells, ≤ 90 frames); nothing is uploaded. Imported frames are inert text rendered
+  into a canvas, not HTML.
 
 ## Accepted Residual Risk
 

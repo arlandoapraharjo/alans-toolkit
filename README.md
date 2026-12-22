@@ -16,13 +16,16 @@ A quiet, local task workspace: one sidebar, one list, and a note attached to eve
 ## Key Features
 
 - **Single Task Surface:**
-  - One vertical list with drag-and-drop reordering, inline notes and metadata editing, keyboard selection (`j`/`k`, `x`, `Enter`, `⌫`), and undo for destructive actions.
-  - Smart lists (Inbox, Today, Upcoming, All, Completed) plus collections, with live counts and an estimated-time remaining readout.
+  - One vertical list with drag-and-drop reordering (desktop grip, touch long-press or swipe-to-delete), inline notes, subtasks, custom chip pickers, keyboard selection (`j`/`k`, `x`, `Enter`, `⌫`), and undo for destructive actions.
+  - Smart lists (Inbox, Today, Upcoming, All, Completed) plus custom collections with editable icons, due-date grouping, sort modes (manual, due date, priority, created), quick-add tokens (`tomorrow`, `fri`, `30m`, `#work`, `!high`, recurrence), and live counts with an estimated-time remaining readout.
+  - Subtasks, recurring tasks (daily, weekly, weekdays, monthly), and a loadable sample set.
 - **AI Brain Dump Engine:**
   - Extracts discrete tasks, auto-assigns collections (including custom collections), sets durations and due dates, and prioritizes by urgency from unstructured text.
+  - Editable preview before adding, structured provider output, cancellation/timeout, and clear failure notices.
   - Supports direct client-side browser connections to Google Gemini, OpenAI, and Anthropic Claude, plus an offline heuristic fallback requiring zero API keys. If a provider request fails, the app shows the status and falls back to the offline parser.
-- **Theme Transitions:**
-  - Dark and light mode from one set of design tokens, applied before first paint so there is no flash.
+- **Theme & Motion:**
+  - Dark, light, and system themes from one set of design tokens, applied before first paint so there is no flash. Theme and view switches use ink/directional transitions where supported, with reduced-motion respected.
+  - Optional ASCII backdrop gallery with built-in presets and local GIF/video/image/text imports, plus a toggleable pixel-burst effect.
 - **Command Palette (`⌘K` / `Ctrl+K`):**
   - Spotlight-style keyboard navigation for rapid task search, navigation, batch actions, and configuration.
 - **Client-Side Privacy First:**
@@ -35,9 +38,10 @@ A quiet, local task workspace: one sidebar, one list, and a note attached to eve
 
 Designed with client-side zero-trust security and defense-in-depth:
 
-- **Direct API Authentication:** 
+- **Direct API Authentication:**
   - Direct client requests to official endpoints (`Google AI Studio`, `OpenAI`, `Anthropic`).
   - Gemini API keys are sent via the `x-goog-api-key` HTTP header rather than URL query parameters to avoid exposure in proxy logs and browser history.
+  - Imported ASCII media (GIF/video/image/text) is decoded locally into bounded text frames and rendered to a canvas; nothing is uploaded.
 - **Prompt Injection Defense & Structural Bounding:**
   - Raw inputs are bounded inside `<untrusted_user_input>` XML tags with explicit defensive system prompts prohibiting role overrides or instruction hijacking.
   - Strict input limits: 4,000-character payload cap, control character stripping, and bidirectional Unicode override neutralization.
@@ -59,32 +63,42 @@ Designed with client-side zero-trust security and defense-in-depth:
 ├── index.html                  # Strict CSP (SHA-256 hashed theme script) & meta tags
 ├── public/_headers             # Host-enforced HTTP security headers (nosniff, X-Frame-Options)
 ├── .github/workflows/ci.yml    # CI: audit, lint, typecheck, coverage, TZ=America/New_York, build
-├── docs/                       # PRD, design system, roadmap, action plan, security
+├── docs/                       # ROADMAP, DESIGN-SYSTEM, SECURITY, AGENTS, archive/ (completed plans)
 ├── src/
 │   ├── components/
+│   │   ├── ascii/                   # AsciiCanvas, AsciiGalleryDialog
 │   │   ├── shell/                   # Sidebar, TopBar, PageHeader
 │   │   ├── task/                    # Composer, TaskList, TaskRow, TaskDetail
-│   │   ├── ui/                      # ChipSelect, DatePicker, Dialog, ErrorBoundary, EstimateCombobox, Toast, usePopover
+│   │   ├── ui/                      # ChipSelect, DatePicker, Dialog, ErrorBoundary, EstimateCombobox, PixelClickOverlay, RollingNumber, Segmented, Toast, usePopover
 │   │   ├── CommandPalette.tsx       # Global ⌘K spotlight interface
-│   │   └── SettingsDialog.tsx       # Theme (System/Light/Dark), AI credentials, import/export, danger zone
+│   │   └── SettingsDialog.tsx       # Workspace / AI tabs: theme, pixel effects, credentials, import/export, danger zone
 │   ├── hooks/
 │   │   ├── useCollections.ts        # Custom collections, cross-tab sync, storage error surfacing
+│   │   ├── useDragClickGuard.ts     # Swallow the click that follows a drag release
 │   │   ├── useToday.ts              # Midnight rollover & tab-wake date tracking
 │   │   └── useTodos.ts              # Task state, v1→v2 migration, recurrence, undo, reordering
 │   ├── lib/
+│   │   ├── asciiGallery.ts          # Built-in ASCII presets and appearance resolution
+│   │   ├── asciiImport.ts           # Local GIF/video/image/text → bounded ASCII frames
+│   │   ├── asciiStorage.ts          # ASCII settings (localStorage) & imports (IndexedDB)
 │   │   ├── backup.ts                # JSON export / validated import
-│   │   ├── date.ts                  # UTC-safe due-date formatting, recurrence & relative dates
+│   │   ├── collectionIcons.ts       # Collection icon list and suggestions
+│   │   ├── date.ts                  # Timezone-safe due-date formatting, recurrence & relative dates
 │   │   ├── duration.ts              # Estimate parsing & summing (including decimals)
 │   │   ├── nav.ts                   # Smart lists, collections, sorting, grouping, counts
+│   │   ├── pixelBurst.ts            # Optional pixel-burst event helpers
 │   │   ├── quickAdd.ts              # Inline #collection, !priority, !recurrence, duration & date tokens
 │   │   ├── tasks.ts                 # Defaults, normalizeTodo (with subtasks & recurrence)
+│   │   ├── themeTransition.ts       # Ink theme transition
+│   │   ├── viewTransition.ts        # Directional view transitions
 │   │   └── utils.ts                 # cn() class merge
 │   ├── services/
 │   │   ├── aiParser.ts              # Multi-provider structured extractor with prompt injection defense
 │   │   └── aiSettings.ts            # Credential storage, UTF-8 XOR obfuscation (fail-closed)
 │   ├── types/
+│   │   ├── ascii.ts                 # ASCII presets, settings, imported items
 │   │   └── todo.ts                  # Domain models (Todo, Subtask, RecurrenceRule, CollectionItem, View)
-│   ├── index.css                    # Tailwind v4 design tokens, dark/light themes
+│   ├── index.css                    # Tailwind v4 design tokens, dark/light themes, motion styles
 │   └── main.tsx                     # React 19 entrypoint wrapped in ErrorBoundary
 ├── LICENSE                     # MIT
 └── .gitignore                  # Production Git exclusions (.env, node_modules, dist)
@@ -141,18 +155,15 @@ cd overclocked-todo-lists
 npm install
 ```
 
-> [!NOTE]
-> The installation automatically runs a postinstall watchdog (`scripts/ensure-platform-bindings.cjs`) that detects your operating system and architecture (Windows x64/ARM, macOS Apple Silicon/Intel, Linux x64/ARM) and guarantees all platform-specific native compiler binaries (`@tailwindcss/oxide` and `lightningcss`) are present.
+Platform-specific native compiler binaries (`@tailwindcss/oxide`, `lightningcss`) are listed as
+`optionalDependencies` so npm installs the matching one automatically — there is no postinstall
+script.
 
-### 2. Configure Environment (Optional)
+### 2. Configure AI Keys (Optional)
 
-API keys can be supplied directly through the in-app **Settings** dialog (`⌘K` → `Settings`, the gear in the sidebar, or "AI settings" in the composer's Paste-notes panel).
-
-Alternatively, you can copy the environment template for local development:
-
-```bash
-cp .env.example .env.local
-```
+No environment variables are used. API keys are entered in the in-app **Settings** dialog
+(`⌘K` → `Settings`, the gear in the sidebar, or "AI settings" in the composer's Paste-notes panel).
+Keys stay in the browser and are never compiled into the bundle.
 
 ### 3. Run Development Server
 

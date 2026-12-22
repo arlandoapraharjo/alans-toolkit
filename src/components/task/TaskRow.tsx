@@ -51,11 +51,14 @@ export function TaskRow({
   const pressOrigin = useRef<{ x: number; y: number } | null>(null);
   const titleRef = useRef<HTMLSpanElement>(null);
   const wasCompleted = useRef(todo.completed);
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pulse, setPulse] = useState(0);
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     return () => {
       if (longPressTimer.current) clearTimeout(longPressTimer.current);
+      if (savedTimer.current) clearTimeout(savedTimer.current);
     };
   }, []);
 
@@ -67,6 +70,12 @@ export function TaskRow({
   function requestDelete() {
     emitDissolveFromElement(titleRef.current);
     onDelete();
+  }
+
+  function markSaved() {
+    setSaved(true);
+    if (savedTimer.current) clearTimeout(savedTimer.current);
+    savedTimer.current = setTimeout(() => setSaved(false), 1500);
   }
 
   function clearLongPress() {
@@ -317,10 +326,9 @@ export function TaskRow({
             key="detail"
             todo={todo}
             categories={categories}
+            saved={saved}
             onChange={onChange}
-            onToggle={onToggle}
-            onDelete={requestDelete}
-            onClose={onOpen}
+            onEdit={markSaved}
           />
         )}
       </AnimatePresence>

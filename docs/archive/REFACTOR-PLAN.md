@@ -1,5 +1,9 @@
 # Refactor Plan — phased, shippable
 
+Status: **archived (completed)** — all phases shipped; superseded by the current
+[`README.md`](../../README.md), [`../DESIGN-SYSTEM.md`](../DESIGN-SYSTEM.md), and
+[`../ROADMAP.md`](../ROADMAP.md). Kept for historical reference.
+
 Each phase builds and runs on its own. No phase leaves the app in a half-restyled state for long:
 Phase 1 ships the new shell with the existing task logic so the change is visible immediately.
 
