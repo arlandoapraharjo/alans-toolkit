@@ -5,6 +5,7 @@ import GlassFolder, {
   type FolderFile,
   type FolderMenuItem,
 } from '../components/ui/glass-folder-cards';
+import { navigateWithMorph } from '../components/ui/MorphTransition';
 import { FEATURE_FOLDERS } from '../tools/registry';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -50,11 +51,14 @@ export default function LandingPage() {
   const folderWidth = useFolderWidth();
   const tone = useDarkTone();
 
+  const openFromFolder = (path: string) => {
+    navigateWithMorph(path, navigate, { direction: 'forward' });
+  };
+
   return (
     <div className="mx-auto w-full max-w-[960px] px-5 pb-12 pt-10 sm:px-8 sm:pt-14">
       <section className="max-w-[60ch]">
-        <p className="text-xs font-medium text-muted">Local-first toolbox</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
           Tasks and file tools that stay in your browser.
         </h1>
         <p className="mt-3 text-sm text-muted">
@@ -68,6 +72,7 @@ export default function LandingPage() {
         className="mt-10 grid justify-items-center gap-x-8 gap-y-10 sm:grid-cols-2"
       >
         {FEATURE_FOLDERS.map((folder, index) => {
+          const art = FOLDER_ART[folder.id] ?? 'dusk';
           const files: FolderFile[] = folder.items.map((item, itemIndex) => ({
             name: item.title,
             meta: item.meta,
@@ -76,7 +81,7 @@ export default function LandingPage() {
           }));
           const menu: FolderMenuItem[] = folder.items.map(item => ({
             label: `Open ${item.title}`,
-            onSelect: () => navigate(item.path),
+            onSelect: () => openFromFolder(item.path),
           }));
 
           return (
@@ -84,7 +89,7 @@ export default function LandingPage() {
               <GlassFolder
                 label={folder.title}
                 tone={tone}
-                art={FOLDER_ART[folder.id] ?? 'dusk'}
+                art={art}
                 seed={index + 3}
                 files={files}
                 action="more"
@@ -92,7 +97,7 @@ export default function LandingPage() {
                 onFileSelect={(_file, fileIndex) => {
                   const item = folder.items[fileIndex];
                   if (!item) return false;
-                  navigate(item.path);
+                  openFromFolder(item.path);
                   return false;
                 }}
                 width={folderWidth}

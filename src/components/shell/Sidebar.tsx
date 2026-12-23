@@ -3,12 +3,13 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion, Reorder, useDragControls } from 'motion/react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   CalendarDays,
   Check,
@@ -40,6 +41,7 @@ import { cn } from '../../lib/utils';
 import { useDragClickGuard } from '../../hooks/useDragClickGuard';
 import { RollingNumber } from '../ui/RollingNumber';
 import { ThemeMenuButton } from '../ui/ThemePicker';
+import { navigateWithMorph, shouldInterceptLinkClick } from '../ui/MorphTransition';
 
 interface SidebarProps {
   view: View;
@@ -314,8 +316,15 @@ export function Sidebar({
   const [manualIcon, setManualIcon] = useState(false);
   const [editingName, setEditingName] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
+  const navigateTo = useNavigate();
   const createInputRef = useRef<HTMLInputElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
+
+  function goHome(event: ReactMouseEvent<HTMLAnchorElement>) {
+    if (!shouldInterceptLinkClick(event)) return;
+    event.preventDefault();
+    navigateWithMorph('/', navigateTo, { direction: 'back' });
+  }
 
   useEffect(() => {
     if (creating) createInputRef.current?.focus();
@@ -376,6 +385,7 @@ export function Sidebar({
     >
       <Link
         to="/"
+        onClick={goHome}
         aria-label="Back to home"
         title="Back to home"
         className="group flex h-11 shrink-0 items-center gap-2 px-4 transition-colors hover:bg-surface-hover"
@@ -390,6 +400,7 @@ export function Sidebar({
         <div className="mb-2 space-y-0.5 border-b border-border pb-2">
           <Link
             to="/"
+            onClick={goHome}
             className="flex min-h-11 w-full items-center gap-2.5 rounded-full px-2.5 text-[13px] text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:min-h-0 sm:h-[30px]"
           >
             <House className="h-4 w-4 shrink-0" strokeWidth={1.75} />

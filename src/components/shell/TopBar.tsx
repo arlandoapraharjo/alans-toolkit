@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { Command, House, Keyboard, Menu, Search, Sparkles, X } from 'lucide-react';
+import { navigateWithMorph, shouldInterceptLinkClick } from '../ui/MorphTransition';
 
 interface TopBarProps {
   title: string;
@@ -23,6 +24,7 @@ export function TopBar({
   onOpenShortcuts,
   searchRef,
 }: TopBarProps) {
+  const navigateTo = useNavigate();
   return (
     <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border bg-panel px-3">
       <button
@@ -37,6 +39,11 @@ export function TopBar({
       <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
         <Link
           to="/"
+          onClick={event => {
+            if (!shouldInterceptLinkClick(event)) return;
+            event.preventDefault();
+            navigateWithMorph('/', navigateTo, { direction: 'back' });
+          }}
           aria-label="Back to home"
           title="Back to home"
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-7 sm:w-7"

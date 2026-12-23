@@ -30,9 +30,10 @@ afterEach(() => {
 });
 
 describe('LandingPage', () => {
-  it('renders feature folders from the registry and opens files with client-side navigation', () => {
+  it('renders GlassFolder cards without hero eyebrow and opens files with client-side navigation', () => {
     renderLanding();
 
+    expect(screen.queryByText('Local-first toolbox')).toBeNull();
     const tasks = screen.getByRole('button', { name: 'Open Tasks, 1 item' });
     const pdf = screen.getByRole('button', { name: 'Open PDF, 3 items' });
     expect(tasks.getAttribute('aria-expanded')).toBe('false');
