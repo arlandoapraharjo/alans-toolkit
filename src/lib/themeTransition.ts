@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 
 export interface TransitionOrigin {
@@ -32,10 +32,12 @@ const TAU = Math.PI * 2;
 let inFlight = false;
 
 /** Resolves viewport coordinates from a pointer click, keyboard-activated element, or screen center. */
-export function getTransitionOrigin(e?: MouseEvent<HTMLElement>): TransitionOrigin {
+export function getTransitionOrigin(
+  e?: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>
+): TransitionOrigin {
   if (typeof window === 'undefined') return { x: 0, y: 0 };
   if (e) {
-    if (e.clientX !== 0 || e.clientY !== 0) {
+    if ('clientX' in e && (e.clientX !== 0 || e.clientY !== 0)) {
       return { x: e.clientX, y: e.clientY };
     }
     const rect = e.currentTarget.getBoundingClientRect();

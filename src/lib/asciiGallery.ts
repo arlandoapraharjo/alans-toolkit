@@ -7,6 +7,7 @@ import type {
   ImportedAsciiItem,
 } from '../types/ascii';
 import { normalizeAccentBg, normalizeAccentInk } from './asciiStorage';
+import { DEFAULT_THEME, getTheme, type ThemeId } from './themes';
 
 const RAMP = ' .:-=+*#%@';
 const DONUT_RAMP = '.,-~:;=!*#$@';
@@ -374,18 +375,35 @@ export interface ResolvedAsciiAppearance {
   workspaceStyle: CSSProperties | undefined;
 }
 
+export function getPresetSuggestedColors(
+  preset: AsciiPreset,
+  themeId: ThemeId = DEFAULT_THEME
+): { ink: string; bg: string } {
+  if (themeId === DEFAULT_THEME) {
+    return { ink: preset.suggestedInk, bg: preset.suggestedBg };
+  }
+  const theme = getTheme(themeId);
+  return {
+    ink: theme.ascii.presetInks?.[preset.id] ?? theme.tokens.dark.accent,
+    bg: theme.tokens.dark.bg,
+  };
+}
+
 /** Computes effective ASCII ink color, adapted/custom background, and contrast-safe CSS variables. */
 export function resolveAsciiAppearance(
   settings: AsciiSettings,
-  importedItems: ImportedAsciiItem[]
+  importedItems: ImportedAsciiItem[],
+  themeId: ThemeId = DEFAULT_THEME
 ): ResolvedAsciiAppearance {
+  const theme = getTheme(themeId);
   const activeImported = importedItems.find(i => i.id === settings.activeId);
   const activePreset = activeImported ? undefined : findPreset(settings.activeId);
+  const presetColors = activePreset ? getPresetSuggestedColors(activePreset, themeId) : null;
 
   const suggestedInk = normalizeAccentInk(
-    activeImported?.suggestedInk ?? activePreset?.suggestedInk ?? '#f5d547'
+    activeImported?.suggestedInk ?? presetColors?.ink ?? theme.tokens.dark.accent
   );
-  const rawSuggestedBg = activeImported?.suggestedBg ?? activePreset?.suggestedBg ?? null;
+  const rawSuggestedBg = activeImported?.suggestedBg ?? presetColors?.bg ?? null;
   const suggestedBg = rawSuggestedBg ? normalizeAccentBg(rawSuggestedBg) : null;
 
   const useOriginalColors =
@@ -402,48 +420,28 @@ export function resolveAsciiAppearance(
   let workspaceStyle: CSSProperties | undefined;
   if (bgColor) {
     const light = isLightHex(bgColor);
-    // Keep the full token set in sync with the light/dark palettes in src/index.css.
-    workspaceStyle = (light
-      ? {
-          backgroundColor: bgColor,
-          '--bg': bgColor,
-          '--surface': 'rgba(248, 251, 255, 0.88)',
-          '--surface-hover': 'rgba(15, 27, 45, 0.06)',
-          '--border': 'rgba(15, 27, 45, 0.14)',
-          '--border-strong': 'rgba(15, 27, 45, 0.28)',
-          '--fg': '#0f1b2d',
-          '--muted': '#41546d',
-          '--subtle': '#526580',
-          '--accent': '#facc15',
-          '--accent-hover': '#eab308',
-          '--accent-fg': '#0f1b2d',
-          '--accent-strong': '#7a5b00',
-          '--success': '#126b34',
-          '--warning': '#a84700',
-          '--danger': '#b4232b',
-          '--danger-fg': '#ffffff',
-          '--focus': '#7a5b00',
-        }
-      : {
-          backgroundColor: bgColor,
-          '--bg': bgColor,
-          '--surface': 'rgba(17, 28, 45, 0.86)',
-          '--surface-hover': 'rgba(232, 239, 248, 0.07)',
-          '--border': 'rgba(232, 239, 248, 0.14)',
-          '--border-strong': 'rgba(232, 239, 248, 0.28)',
-          '--fg': '#e8eff8',
-          '--muted': '#a5b6cc',
-          '--subtle': '#8b9eb8',
-          '--accent': '#f5d547',
-          '--accent-hover': '#ffe680',
-          '--accent-fg': '#131a24',
-          '--accent-strong': '#f5d547',
-          '--success': '#3fb950',
-          '--warning': '#fb923c',
-          '--danger': '#ff6b6b',
-          '--danger-fg': '#1a1112',
-          '--focus': '#f5d547',
-        }) as CSSProperties;
+    const palette = theme.tokens[light ? 'light' : 'dark'];
+    workspaceStyle = {
+      backgroundColor: bgColor,
+      '--bg': bgColor,
+      '--panel': palette.panel,
+      '--surface': `color-mix(in srgb, ${palette.surface} 88%, transparent)`,
+      '--surface-hover': `color-mix(in srgb, ${palette.fg} 7%, transparent)`,
+      '--border': `color-mix(in srgb, ${palette.fg} 14%, transparent)`,
+      '--border-strong': `color-mix(in srgb, ${palette.fg} 28%, transparent)`,
+      '--fg': palette.fg,
+      '--muted': palette.muted,
+      '--subtle': palette.subtle,
+      '--accent': palette.accent,
+      '--accent-hover': palette['accent-hover'],
+      '--accent-fg': palette['accent-fg'],
+      '--accent-strong': palette['accent-strong'],
+      '--success': palette.success,
+      '--warning': palette.warning,
+      '--danger': palette.danger,
+      '--danger-fg': palette['danger-fg'],
+      '--focus': palette.focus,
+    } as CSSProperties;
   }
 
   return { inkColor, bgColor, useOriginalColors, workspaceStyle };

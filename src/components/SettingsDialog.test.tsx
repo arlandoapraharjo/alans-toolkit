@@ -47,6 +47,8 @@ describe('SettingsDialog', () => {
         onClose={vi.fn()}
         theme="dark"
         onThemeChange={vi.fn()}
+        themePreset="blueprint"
+        onThemePresetChange={vi.fn()}
         todos={sampleTodos}
         onImport={vi.fn()}
         onClearAll={vi.fn()}
@@ -69,6 +71,7 @@ describe('SettingsDialog', () => {
 
   it('toggles theme, exports backup, and requires confirmation to clear all tasks', () => {
     const onThemeChange = vi.fn();
+    const onThemePresetChange = vi.fn();
     const onTogglePixelEffects = vi.fn();
     const onClearAll = vi.fn();
     const exportSpy = vi.spyOn(backup, 'exportTodos').mockImplementation(() => {});
@@ -79,6 +82,8 @@ describe('SettingsDialog', () => {
         onClose={vi.fn()}
         theme="dark"
         onThemeChange={onThemeChange}
+        themePreset="blueprint"
+        onThemePresetChange={onThemePresetChange}
         pixelEffects={true}
         onTogglePixelEffects={onTogglePixelEffects}
         todos={sampleTodos}
@@ -86,6 +91,16 @@ describe('SettingsDialog', () => {
         onClearAll={onClearAll}
       />
     );
+
+    const themeList = screen.getByRole('listbox', { name: 'Theme' });
+    expect(screen.getByRole('option', { name: /Blueprint/ }).getAttribute('aria-selected')).toBe(
+      'true'
+    );
+    fireEvent.keyDown(themeList, { key: 'ArrowDown' });
+    fireEvent.keyDown(themeList, { key: 'Enter' });
+    expect(onThemePresetChange).toHaveBeenCalledWith('dune');
+    fireEvent.click(screen.getByRole('option', { name: /Graphite/ }));
+    expect(onThemePresetChange).toHaveBeenCalledWith('graphite');
 
     fireEvent.click(screen.getByRole('button', { name: 'Light' }));
     expect(onThemeChange).toHaveBeenCalledWith('light');
@@ -118,6 +133,8 @@ describe('SettingsDialog', () => {
         onClose={vi.fn()}
         theme="light"
         onThemeChange={vi.fn()}
+        themePreset="dune"
+        onThemePresetChange={vi.fn()}
         todos={sampleTodos}
         onImport={vi.fn()}
         onClearAll={vi.fn()}

@@ -50,17 +50,24 @@ Components use token utilities (`bg-surface`, `text-muted`), never raw `zinc-*` 
 
 ### Color
 
-Blue daylight / deep navy neutrals with a single yellow accent. The surfaces carry the blue
-identity; yellow marks selection, focus, and the primary action.
+Three built-in themes ship with the app, each with light and dark token sets: **Blueprint**
+(default, blue neutrals with a yellow accent), **Dune** (warm sand with burnt orange), and
+**Graphite** (neutral grey with teal). `:root` / `.dark` hold Blueprint; the other presets live in
+`src/index.css` under `:root[data-theme='dune']` and `:root[data-theme='graphite']` (plus their
+`.dark` variants). The appearance switch picks light/dark/system within every theme, and the preset
+picker is available in Settings and the Sidebar footer. Browser `theme-color`, favicon, ASCII
+palette defaults/swatches, and confetti colors follow the active theme (`src/lib/themes.ts` mirrors
+the CSS token blocks).
 
-Yellow is bright in both themes, so it has two roles:
+In Blueprint, surfaces carry the blue identity; yellow marks selection, focus, and the primary
+action. Yellow is bright in both tones, so it has two roles:
 - `accent` is the **fill** (primary button, checked box, segmented thumb, logo). Its text is always
   dark `accent-fg`, never white.
 - `accent-strong` is the **readable accent mark** for text, icons, outlines, selection bars, and
   progress on top of neutral surfaces. In light mode it is deep gold; in dark mode it matches the
   bright yellow accent.
 
-| Token | Dark | Light | Use |
+| Token | Blueprint Dark | Blueprint Light | Use |
 |---|---|---|---|
 | `bg` | `#0b1320` | `#edf2f9` | App background, main pane |
 | `panel` | `#070d17` | `#e3eaf4` | Sidebar, top bar |

@@ -27,6 +27,8 @@ describe('Sidebar collection icons', () => {
         onAddCollection={onAddCollection}
         theme="dark"
         onToggleTheme={vi.fn()}
+        themePreset="blueprint"
+        onThemePresetChange={vi.fn()}
         onOpenSettings={vi.fn()}
       />
     );
@@ -67,6 +69,8 @@ describe('Sidebar collection icons', () => {
         onRenameCollection={onRenameCollection}
         theme="dark"
         onToggleTheme={vi.fn()}
+        themePreset="blueprint"
+        onThemePresetChange={vi.fn()}
         onOpenSettings={vi.fn()}
       />
     );
@@ -80,6 +84,48 @@ describe('Sidebar collection icons', () => {
     expect(screen.getByRole('textbox', { name: 'Rename Work' })).toBeTruthy();
   });
 
+  it('opens the current theme swatch menu, selects a preset with the keyboard, and closes on Escape', () => {
+    const onThemePresetChange = vi.fn();
+    render(
+      <Sidebar
+        view="inbox"
+        counts={emptyCounts}
+        open={true}
+        onNavigate={vi.fn()}
+        theme="dark"
+        onToggleTheme={vi.fn()}
+        themePreset="blueprint"
+        onThemePresetChange={onThemePresetChange}
+        onOpenSettings={vi.fn()}
+      />
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Theme: Blueprint' });
+    expect(screen.queryByRole('listbox', { name: 'Theme' })).toBeNull();
+
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const listbox = screen.getByRole('listbox', { name: 'Theme' });
+    expect(document.activeElement).toBe(listbox);
+    expect(screen.getByRole('option', { name: /Blueprint/ }).getAttribute('aria-selected')).toBe(
+      'true'
+    );
+
+    fireEvent.keyDown(listbox, { key: 'ArrowDown' });
+    expect(listbox.getAttribute('aria-activedescendant')).toBe(
+      screen.getByRole('option', { name: /Dune/ }).id
+    );
+    fireEvent.keyDown(listbox, { key: 'Enter' });
+    expect(onThemePresetChange).toHaveBeenCalledWith('dune');
+    expect(screen.queryByRole('listbox', { name: 'Theme' })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole('listbox', { name: 'Theme' }), { key: 'Escape' });
+    expect(screen.queryByRole('listbox', { name: 'Theme' })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('reorders collections with Alt+Arrow keys', () => {
     const onReorderCollections = vi.fn();
     render(
@@ -91,6 +137,8 @@ describe('Sidebar collection icons', () => {
         onReorderCollections={onReorderCollections}
         theme="dark"
         onToggleTheme={vi.fn()}
+        themePreset="blueprint"
+        onThemePresetChange={vi.fn()}
         onOpenSettings={vi.fn()}
       />
     );

@@ -24,7 +24,7 @@ A quiet, local task workspace: one sidebar, one list, and a note attached to eve
   - Editable preview before adding, structured provider output, cancellation/timeout, and clear failure notices.
   - Supports direct client-side browser connections to Google Gemini, OpenAI, and Anthropic Claude, plus an offline heuristic fallback requiring zero API keys. If a provider request fails, the app shows the status and falls back to the offline parser.
 - **Theme & Motion:**
-  - Dark, light, and system themes from one set of design tokens, applied before first paint so there is no flash. Theme and view switches use ink/directional transitions where supported, with reduced-motion respected.
+  - Dark, light, and system appearance across three built-in themes (Blueprint, Dune, Graphite), selectable in Settings and the sidebar. Tokens apply before first paint; ASCII, confetti, favicon, and browser chrome follow the active preset. Theme and view switches use ink/directional transitions where supported, with reduced-motion respected.
   - Optional ASCII backdrop gallery with built-in presets and local GIF/video/image/text imports, plus a toggleable pixel-burst effect.
 - **Command Palette (`⌘K` / `Ctrl+K`):**
   - Spotlight-style keyboard navigation for rapid task search, navigation, batch actions, and configuration.

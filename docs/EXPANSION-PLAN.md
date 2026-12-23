@@ -14,7 +14,10 @@ Build a **static-first, local-first PWA on a CDN, with no backend for v1**.
 
 - Keep **React 19 + Vite 6 + TypeScript + Tailwind CSS 4**. Do not adopt Next.js or another
   SSR framework.
-- Add **React Router in library mode** for real, bookmarkable tool URLs and lazy-loaded tools.
+- Add **React Router v7 in Data mode** (`createBrowserRouter` + route-level `lazy`) for real,
+  bookmarkable URLs and lazy-loaded tools. Do not adopt framework mode or SSR.
+- Make `/` a **feature launcher landing page** in Overclocked's own visual language. The task
+  workspace moves to `/tasks`; tools stay under `/tools/...`.
 - A tool either runs entirely in the visitor's browser, or it is not part of v1. There is no
   upload endpoint, account system, application database, or shared API key.
 - Each device owns its data. Task/settings persistence moves to **IndexedDB** through existing
@@ -37,14 +40,17 @@ Why this shape:
 - Server-side conversion, cloud file storage, shared API keys.
 - A custom plugin framework, monorepo, or SSR/SEO rewrite.
 - Local-only private networking as the primary deployment method.
+- Copying Jellykit's UI, layout, copy, icons, assets, or code. Feature parity is not the goal.
+- Recent-file history, thumbnails, or automatic copies in v1 (stricter than Jellykit's storage).
 
 ## 2. Architecture
 
 ```text
 Static CDN (HTML, JS, CSS, self-hosted fonts)
 └─ React shell
-   ├─ /                      Tasks (existing workspace)
-   ├─ /tools                 Tool hub + search
+   ├─ /                      Feature launcher landing (folder cards)
+   ├─ /tasks                 Existing task workspace (lazy-loaded)
+   ├─ /tools                 Tool directory + search (same registry)
    └─ /tools/:category/:tool Lazy-loaded tool chunk
         └─ Web Worker / WASM when needed → result Blob → download
 
@@ -62,24 +68,86 @@ the same static site. It is not part of the app's data architecture.
 
 | Concern | Decision |
 | --- | --- |
-| UI | Existing React 19, Vite 6, TypeScript, Tailwind 4, Motion, Lucide |
-| Routing | React Router, library mode; browser URLs; SPA fallback on the host |
+| UI | Existing React 19, Vite 6, TypeScript, Tailwind 4, Motion, Lucide and design tokens; no Jellykit UI |
+| Landing | Own folder-card feature launcher at `/`, generated from the feature/tool registry |
+| Routing | React Router v7 Data mode (`createBrowserRouter`, route `lazy`); browser URLs; host SPA fallback |
 | Tool loading | Static registry metadata + `import()` per tool; never load PDF/image libraries in the entry chunk |
 | Heavy processing | Browser APIs first, Web Workers for heavy work, WASM only where it is proven acceptable |
 | Persistence | IndexedDB; `localStorage` remains only for the synchronous theme boot script |
-| Delivery | Static `dist/` build on Cloudflare Pages/Workers (recommended) or Netlify |
+| Delivery | Static `dist/` build on Cloudflare Workers Static Assets (recommended); Cloudflare Pages or Netlify acceptable |
 | Access | Public static site, optionally gated by Cloudflare Access during review/beta |
 | Tests | Existing Vitest/Testing Library + browser-level smoke tests for critical flows |
 
 ### Routes and navigation
 
-- `/` — existing task workspace.
-- `/tools` — searchable tool hub grouped by category.
+- `/` — feature launcher landing page with folder cards. It links to the task workspace and
+  shipped tools; it does not render the task workspace itself.
+- `/tasks` — existing task workspace, lazy-loaded so the landing page does not pay for its code.
+- `/tools` — searchable tool directory grouped by category (same registry as the landing page).
 - `/tools/<category>/<tool>` — one tool, for example `/tools/pdf/merge`.
-- Unknown route — real not-found page with a link back to tools.
+- Unknown route — real not-found page with a link back to the landing page.
 - Unknown paths must serve `index.html` on the static host (SPA fallback); do not use hash URLs.
+  On Cloudflare Workers Static Assets, configure
+  `assets.not_found_handling: "single-page-application"` in Wrangler configuration.
 - Task views can stay internal state for now. Do not URL-encode every existing view as part of
   this work.
+- The command palette searches the feature/tool registry as well as tasks, so the landing page is
+  the main visual entry point, not the only way to navigate.
+
+### Landing page and UI direction
+
+Reference: [Glassmorphism Folder Cards by Kedhareswer Naidu](https://21st.dev/@kedhareswer/components/glass-folder-cards).
+Use it for the **folder-card concept and interactions only**: grouped folders, opening a folder to
+fan out clickable feature items, and lightweight motion. Do not install or paste that component,
+and never copy Jellykit's frontend, layout, copy, icons, assets, or code. Build our own React
+components with Overclocked's tokens, typography, Lucide icons, and voice.
+
+Visual rules:
+
+- Stay in the existing [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) language: quiet surfaces, one accent,
+  theme tokens, no raw colors. The current contract forbids gradients and glass. Translate the
+  reference into solid tokenized folder cards first.
+- If a frosted/translucent surface is still wanted, update `DESIGN-SYSTEM.md` first and include
+  readable contrast, a solid fallback when transparency is reduced, and a low-end phone
+  performance check. Do not add a glass effect by bypassing tokens.
+- No new heavy animation/3D/WebGL dependency for the landing page. Use existing Motion/CSS
+  patterns; motion must be meaningful and respect `prefers-reduced-motion`.
+
+Content and navigation:
+
+- The landing page is generated from the same feature/tool registry as `/tools`, search, and the
+  command palette. Do not hard-code a second list of cards.
+- Start with a **Tasks** folder linking to `/tasks` and a **PDF** folder containing **Merge PDF**
+  once it ships. Add Images, Text & data, and other folders only when they contain at least one
+  shipped tool. No dead links or fake "coming soon" features.
+- Opening a folder reveals real links. Activating an item navigates with client-side routing, not
+  a full page reload. `/tools` remains the full directory for search and future categories.
+- Folders render only when needed; the landing page must not import PDF/image/task-workspace
+  chunks just to show the cards.
+
+Interaction and accessibility:
+
+- Every tool/feature item is a real link. The folder toggle is a real button with an accessible
+  name and expanded state; Enter/Space opens it, Tab reaches every item, Escape closes it and
+  returns focus to the toggle.
+- Navigation must work without hover. On touch devices, tap opens the folder; pointer-lean and
+  hover effects are desktop-only enhancements.
+- With reduced motion enabled, skip scroll assembly, pointer lean, fan-out, and drop-in
+  animations; open/close instantly and keep all content visible.
+- Meet the same WCAG 2.2 AA gates as tools: visible focus, keyboard access, contrast, zoom, and
+  no interactive element nested inside another link or button.
+
+MVP and later polish:
+
+- **Ship the simple version first:** a responsive grid of 2D folder cards with open/close and a
+  short fade/slide, generated from the registry. It must be usable on a phone before any fancy
+  effects exist.
+- Defer scroll-driven folder assembly, pointer-tilt, 3D perspective, drag-to-add files, and
+  decorative drop-in animations to a later polish pass. Add them only if they stay within the
+  landing performance budget and pass accessibility checks.
+- Landing-page smoke tests cover: `/` renders, the Tasks folder reaches `/tasks`, the PDF folder
+  reaches `/tools/pdf/merge` once shipped, keyboard-only use works, reduced motion works, and no
+  heavy tool chunk loads on `/`.
 
 ### Tool module boundary
 
@@ -111,12 +179,13 @@ Rules:
 
 ### Separating Tasks from Tools
 
-`src/App.tsx` currently coordinates the task workspace. Before adding many routes:
+`src/App.tsx` currently coordinates the task workspace at the root. Before adding many routes:
 
 1. Wrap the existing app in the router and verify no task behavior changes.
-2. Move task orchestration into its own feature/route module.
-3. Let a shared shell own top-level navigation between Tasks and Tools. Tool categories belong
-   to the tool area, not the task sidebar.
+2. Move task orchestration into its own feature/route module served at `/tasks`, with the root
+   `/` becoming the feature launcher.
+3. Let a shared shell own top-level navigation between Home, Tasks and Tools. Tool categories
+   belong to the tool area, not the task sidebar.
 
 Do this incrementally. Do not combine the refactor with task data-model changes.
 
@@ -129,15 +198,20 @@ Do this incrementally. Do not combine the refactor with task data-model changes.
   IndexedDB helper. The first tools can be stateless and persist nothing.
 - **Files are not stored in IndexedDB by default.** Read, process, return a download, release.
   A future "drafts" feature needs its own retention, quota, and privacy design.
+- **No recent-file history, thumbnails, or automatic copies in v1.** This is deliberately stricter
+  than Jellykit. If retention is added later, copies and thumbnails are opt-in, erasable, and
+  never sent anywhere.
 - Request persistent storage where supported (`navigator.storage.persist()`), but do not imply
   data is permanent. Clearing site data, private browsing, or losing the device loses it.
 - **No cross-device sync.** JSON export/import and existing backups are the only way to move
   data between devices. Do not partially build sync into storage.
 - IndexedDB is not encrypted at rest. Device lock and full-disk encryption are the protection;
   any XSS on the origin can read local data. Keep the storage honest in UI copy.
-- ROADMAP item 5 adds the PWA. Cache the shell and previously opened tools for offline use;
-  never cache user files or results. Prompt before activating an update and test stale-cache
-  behavior.
+- ROADMAP item 5 adds the PWA with `vite-plugin-pwa`. Use `registerType: 'prompt'` and show an
+  explicit reload prompt when a new version is ready. Cache the shell and cache previously opened
+  tool chunks on demand; do not eagerly precache every heavy tool bundle, and never cache user
+  files or results. PWA offline support improves mobile use but is not a public-launch security
+  gate.
 
 ## 4. Tool selection
 
@@ -156,16 +230,54 @@ Limits are product features, not error handling added later: per-tool file size,
 concurrency caps with a readable explanation when exceeded. Test the largest promised input on
 real mobile browsers before advertising it.
 
+### Quality gates for every tool
+
+- **Performance budgets:** record the current shell's JS/CSS size in Phase 0, then set budgets
+  for the initial shell and per-tool lazy chunks. No PDF/image/OCR library may enter the initial
+  bundle. A tool that exceeds its budget needs an explicit reason, not a silent increase.
+- **Accessibility:** target WCAG 2.2 AA for keyboard access, visible focus, labels, error
+  announcements, contrast, and reduced motion. No workflow may depend on drag-and-drop alone.
+  Follow the existing [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) contract.
+- **Browser matrix:** verify current desktop Chrome, Edge, Firefox and Safari, plus iOS Safari
+  and Android Chrome for tools advertised as phone-compatible. Feature-detect at runtime and
+  explain unsupported combinations instead of failing mid-conversion.
+- **Local diagnostics:** errors and URLs never include file contents or filenames. A user may
+  explicitly copy diagnostics for a bug report; remote error reporting is not enabled by default.
+
+### Practices adopted from Jellykit's public browser-tool model
+
+Use these behavior ideas without copying its UI or breadth:
+
+- **Per-tool "Good to know" notes and capability checks.** Show accepted formats, limits, and
+  what will happen before work starts; detect missing browser features (workers, encoders, file
+  APIs) and explain unsupported cases instead of failing mid-run.
+- **Automated no-egress assertion.** The browser smoke test for each tool fails if processing
+  contacts any origin outside the app. This turns the local-processing promise into a test.
+- **Honest result checks.** Validate that outputs parse/open, show input vs output size or page
+  count where useful, and say when a result did not improve (for example, compression made no
+  gain) instead of claiming success.
+- **Failure keeps the user's work.** Oversized files, memory exhaustion, or a parser error show
+  a clear message and keep the selected inputs/options so the user can adjust limits or try
+  another browser; long jobs show progress and can be cancelled.
+- **On-demand heavy engines.** Load a large WASM/browser engine only on the tool that needs it;
+  keep the landing page and task workspace free of it.
+- **Defer Jellykit's aggressive features.** Browser-side video re-encoding, PDF editing/signing/
+  redaction, OCR, and strong PDF compression stay out of v1 until the simpler PDF/image tools
+  prove reliable on phones.
+
 ## 5. Hosting, access, and scale
 
-- Deploy the production build as static files. Cloudflare Pages/Workers is recommended because
-  it supports response headers, SPA routing, and Access on the same platform; Netlify is a
-  reasonable alternative. The choice does not change application code.
+- Deploy the production build as static files. **Cloudflare Workers Static Assets** is the
+  recommended target for a new Cloudflare project: point `assets.directory` at `dist`, set
+  `assets.not_found_handling` to `single-page-application`, and no Worker script is required for
+  a purely static site. Cloudflare Pages still works, but Cloudflare is focusing new features and
+  optimizations on Workers; Netlify remains a reasonable alternative. The choice does not change
+  application code.
 - No spare PC is required. Do not make Tailscale or a home tunnel the primary access path;
   Tailscale is only useful for previewing a dev copy while that PC is awake.
 - During review/beta, put **Cloudflare Access** in front of the site and allow only chosen email
-  addresses. This needs no VPN or PC. For a public launch, remove the gate after the checklist in
-  section 6 passes.
+  addresses. This needs no VPN or PC. Access can protect both custom domains and `workers.dev`
+  preview URLs. For a public launch, remove the gate after the checklist in section 6 passes.
 - Use HTTPS (provided by the host), a custom domain managed with 2FA, and hosting billing
   alerts. Verify current bandwidth, build, and Access limits before launch.
 - **Scaling is static delivery plus visitor hardware.** There are no database connections or
@@ -185,7 +297,8 @@ headers.
 ### Deployment and supply chain
 
 - Use passkeys/2FA on the hosting account, GitHub, and domain registrar; restrict who can
-  deploy; protect production branches and deployment tokens.
+  deploy; protect production branches and deployment tokens. Know how to roll back to the
+  previous deployment and rotate a compromised token.
 - Protect preview deployments too. Do not expose secrets or production data to previews.
 - Keep the dependency count small, commit the lockfile, enable Dependabot/Renovate and audit in
   CI, and pin GitHub Actions to full commit SHAs.
@@ -203,8 +316,9 @@ headers.
   (self + official AI endpoints only while that feature exists), and restricted `img-src`.
 - Add `Strict-Transport-Security`, `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`,
   a strict `Referrer-Policy`, and a `Permissions-Policy` that denies unused sensors.
-- `public/_headers` is only honored by compatible hosts. Verify the real deployed response
-  headers; passing locally without a header-aware server proves nothing.
+- `public/_headers` is applied to static assets on Cloudflare Workers Static Assets, but other
+  hosts may ignore it. Verify the real deployed response headers; passing locally without a
+  header-aware server proves nothing.
 
 ### Untrusted input and files
 
@@ -232,6 +346,22 @@ headers.
 - Test encrypted and corrupt PDFs, oversized files, cancellation, repeated runs, export/import,
   and a real mobile viewport. Add a deployed smoke test for critical paths plus a response-header
   check. Test offline/update behavior when the PWA ships.
+
+### Availability and client errors are separate signals
+
+- **v1 baseline:** use an external uptime check for the public URL and a scheduled browser smoke
+  test of a core flow (open the app, load a tool, convert a tiny bundled sample). This detects a
+  total outage, expired certificate, broken deploy, or missing lazy chunk without collecting any
+  visitor data. Your own use is a useful canary but not an alert: it misses regional failures,
+  stale-cache differences, and device/file-specific failures.
+- **Client-side errors** (parser failures, out-of-memory, worker crashes) stay local by default
+  through error boundaries and copyable diagnostics. A user can report them with a bug link.
+- **Optional aggregate error telemetry:** only if public volume makes manual reports inadequate.
+  A small same-origin Worker endpoint can write allowlisted events to Workers Analytics Engine:
+  app version, tool slug, error category, browser family, and coarse stack — never file contents,
+  filenames, full URLs, or user identifiers. Rate-limit and size-limit the endpoint, disclose it
+  in the privacy page, and treat it as a backend surface. Do not add third-party session replay
+  or error SDKs without a new privacy and CSP review.
 
 ## 7. Optional later work
 
@@ -262,44 +392,69 @@ Only start when a required tool cannot work in a browser and uploads are accepta
 ### Phase 0 — Review and baseline
 
 - [ ] Approve the v1 decisions: static only, no backend, browser-only tools, no sync.
-- [ ] Choose host and beta access: Cloudflare + Access recommended; note Netlify alternative.
+- [ ] Approve the landing direction: `/` as an Overclocked-styled folder-card launcher; the
+  21st.dev component is an interaction reference only, and no Jellykit UI or copy is reused.
+- [ ] Choose host and beta access: Cloudflare Workers Static Assets + Access recommended; note
+  Netlify alternative.
 - [ ] Pick the first tool (Merge PDF recommended) and the next two tools.
-- [ ] Record baseline: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
+- [ ] Decide whether search discovery is a launch goal. If it is, move prerendered landing pages
+  into Phase 1 instead of waiting for Phase 4.
+- [ ] Record baseline: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, initial
+  shell bundle sizes, and the browser test matrix.
+- [ ] Set shell and per-tool performance budgets from that baseline.
 
-**Done when:** choices are recorded here and the baseline checks pass.
+**Done when:** choices are recorded here, budgets are written down, and the baseline checks pass.
 
 ### Phase 1 — Shell, routing, and static delivery
 
-- [ ] Add React Router, `/tools`, `/tools/:category/:tool`, not-found route, and lazy loading.
-- [ ] Add the small tool registry and a tool page layout. No heavy tool library in the entry chunk.
-- [ ] Move the task workspace behind `/` incrementally; shared top-level navigation; no behavior
-  or task-data changes in the same commit.
-- [ ] Configure static deploy (preview behind Access), SPA fallback, cache headers, and HTTP
-  security headers. Resolve the CSP single-source setup with Vite dev.
-- [ ] Add a deployed header/CSP check and basic routed smoke test.
+- [ ] Add React Router v7 Data mode with `/` (landing), `/tasks`, `/tools`,
+  `/tools/:category/:tool`, not-found route, and route-level lazy loading.
+- [ ] Add the small feature/tool registry and a tool page layout. No heavy tool library in the
+  entry chunk. The landing page, directory, search, and command palette read this registry.
+- [ ] Build the simple first landing page: own-token folder cards, Tasks folder → `/tasks`, basic
+  open/close, real links/buttons, keyboard support, touch support, and reduced-motion handling.
+  No scroll assembly, pointer-lean, 3D, or drag-to-add yet.
+- [ ] Move the task workspace from `/` to `/tasks` incrementally; shared top-level navigation; no
+  behavior or task-data changes in the same commit.
+- [ ] Configure static deploy (Workers Static Assets, preview behind Access), host SPA fallback,
+  cache headers, and HTTP security headers. Resolve the CSP single-source setup with Vite dev.
+- [ ] Add a deployed header/CSP check and basic routed smoke test, including keyboard-only
+  landing navigation and confirming no task/tool library loads on `/`.
 
-**Done when:** direct URLs and refresh work on a phone-sized viewport, the task tests still pass,
-the deployed response has the intended headers, and no backend exists.
+**Done when:** the landing page reaches `/tasks`, direct URLs and refresh work on a phone-sized
+viewport, the task tests still pass, the deployed response has the intended headers, and no
+backend exists.
 
 ### Phase 2 — First tools
 
-- [ ] Merge PDF end to end: file limits, worker processing, cancellation, friendly errors, and
-  download on desktop and phone.
+- [ ] Merge PDF end to end: file limits, worker processing, cancellation, friendly errors,
+  capability/limit notes, output validation, and download on desktop and phone.
+- [ ] Register Merge PDF in the PDF folder so the landing page exposes it automatically; verify
+  the folder opens/fans out to the tool by mouse, touch, and keyboard.
+- [ ] Add the no-egress assertion to the Merge PDF browser smoke test so an unexpected network
+  request fails the test.
 - [ ] Finish the PDF pack, adding shared helpers only when a second tool needs them.
-- [ ] Add the image pack with feature detection and format limits.
+- [ ] Add the image pack with feature detection, limit notes, and format limits.
 - [ ] Add text/data tools as capacity allows.
 - [ ] Add per-tool tests for processing and limits; browser smoke tests for the first few tools.
 
-**Done when:** each shipped tool makes no network request while processing, does not persist
-user files, stays responsive, and fails clearly on unsupported or oversized input.
+**Done when:** the landing page reaches Merge PDF, each shipped tool makes no network request
+while processing, does not persist user files, stays responsive, passes the quality gates, and
+fails clearly on unsupported or oversized input while preserving the selection.
 
 ### Phase 3 — Public launch readiness
 
-- [ ] Complete ROADMAP A1, IndexedDB migration (item 4), and PWA (item 5); test migration from
-  real existing data and verify offline/update behavior.
+- [ ] Complete ROADMAP A1 and the IndexedDB migration (item 4) before public launch; test
+  migration from real existing data.
+- [ ] When the PWA ships (item 5), verify prompt updates, offline behavior, and that heavy tool
+  chunks are not eagerly precached. It is not a launch gate.
 - [ ] Complete every applicable item in section 6; verify production headers on the real host.
-- [ ] Turn on dependency updates, deploy protections, billing alerts, and a privacy page that
-  matches behavior.
+- [ ] Add an external uptime check and a scheduled browser smoke test against production, with
+  an alert destination you actually read.
+- [ ] Turn on dependency updates, deploy protections, rollback access, billing alerts, and a
+  privacy page that matches behavior.
+- [ ] Provide a feedback path (issue link plus copyable diagnostics) that never sends files or
+  filenames automatically.
 - [ ] Run a restricted pilot (Access) on several phones/desktops, then remove the gate if the
   site is meant to be public.
 
@@ -308,12 +463,16 @@ launch is either intentionally public or intentionally behind Access.
 
 ### Phase 4 — Only if justified
 
+- [ ] Polish the landing page with pointer-lean, scroll assembly, or fan-out effects only if they
+  stay within the performance budget and pass keyboard, touch, and reduced-motion checks.
 - [ ] Add an isolated ephemeral converter service for a specific must-have tool.
 - [ ] Add prerendered landing pages if search discovery is a priority.
 - [ ] Design sync/accounts separately if cross-device data becomes required.
 
 ## 9. Remaining sign-off
 
+- Landing page: `/` as Overclocked-styled folder-card feature launcher; the 21st.dev component
+  is an interaction reference only. No Jellykit frontend, copy, assets, or code.
 - First tool and next two tools: _to decide in Phase 0_.
-- Hosting choice: Cloudflare recommended; Netlify acceptable.
+- Hosting choice: Cloudflare Workers Static Assets recommended; Netlify acceptable.
 - Public launch: after Phase 3; keep Access until then.

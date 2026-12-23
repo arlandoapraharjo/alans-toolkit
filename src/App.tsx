@@ -10,6 +10,7 @@ import { Composer } from './components/task/Composer';
 import { TaskList } from './components/task/TaskList';
 import { CommandPalette } from './components/CommandPalette';
 import { SettingsDialog, type ThemeMode } from './components/SettingsDialog';
+import { getTheme, readThemePreset, saveThemePreset, themeFaviconHref, type ThemeId } from './lib/themes';
 import { AsciiCanvas } from './components/ascii/AsciiCanvas';
 import { AsciiGalleryDialog } from './components/ascii/AsciiGalleryDialog';
 import { Toast } from './components/ui/Toast';
@@ -122,6 +123,7 @@ export default function App() {
   } | null>(null);
 
   const [themeMode, setThemeMode] = useState<ThemeMode>(readThemeMode);
+  const [themePreset, setThemePreset] = useState<ThemeId>(readThemePreset);
   const [systemDark, setSystemDark] = useState<boolean>(getSystemDark);
   const theme: 'light' | 'dark' = themeMode === 'system' ? (systemDark ? 'dark' : 'light') : themeMode;
   const [view, setView] = useState<View>(() => readInitialView(categoryNames));
@@ -134,7 +136,9 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [pixelEffects, setPixelEffects] = useState<boolean>(readPixelEffectsEnabled);
-  const [asciiSettings, setAsciiSettings] = useState<AsciiSettings>(loadAsciiSettings);
+  const [asciiSettings, setAsciiSettings] = useState<AsciiSettings>(() =>
+    loadAsciiSettings(themePreset)
+  );
   const [importedAscii, setImportedAscii] = useState<ImportedAsciiItem[]>([]);
 
   useEffect(() => {
@@ -179,8 +183,8 @@ export default function App() {
   );
 
   const asciiAppearance = useMemo(
-    () => resolveAsciiAppearance(asciiSettings, importedAscii),
-    [asciiSettings, importedAscii]
+    () => resolveAsciiAppearance(asciiSettings, importedAscii, themePreset),
+    [asciiSettings, importedAscii, themePreset]
   );
 
   const composerRef = useRef<HTMLInputElement>(null);
@@ -250,11 +254,15 @@ export default function App() {
   }, []);
 
   useLayoutEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.dataset.theme = themePreset;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#0b1320' : '#edf2f9');
-  }, [theme]);
+      ?.setAttribute('content', getTheme(themePreset).tokens[theme].bg);
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (icon) icon.href = themeFaviconHref(themePreset);
+  }, [theme, themePreset]);
 
   const changeThemeMode = useCallback((next: ThemeMode) => {
     setThemeMode(next);
@@ -263,6 +271,11 @@ export default function App() {
     } catch {
       /* storage may be unavailable in private mode */
     }
+  }, []);
+
+  const changeThemePreset = useCallback((next: ThemeId) => {
+    setThemePreset(next);
+    saveThemePreset(next);
   }, []);
 
   useEffect(() => {
@@ -440,6 +453,8 @@ export default function App() {
         onReorderCollections={reorderCollections}
         theme={theme}
         onToggleTheme={toggleTheme}
+        themePreset={themePreset}
+        onThemePresetChange={changeThemePreset}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
@@ -575,6 +590,7 @@ export default function App() {
           importedItems={importedAscii}
           onImportItem={handleImportAscii}
           onDeleteItem={handleDeleteAscii}
+          theme={themePreset}
         />
       )}
 
@@ -584,6 +600,8 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
           theme={themeMode}
           onThemeChange={changeThemeMode}
+          themePreset={themePreset}
+          onThemePresetChange={changeThemePreset}
           pixelEffects={pixelEffects}
           onTogglePixelEffects={updatePixelEffects}
           todos={todos}
@@ -592,7 +610,7 @@ export default function App() {
         />
       )}
 
-      <PixelClickOverlay enabled={pixelEffects} />
+      <PixelClickOverlay enabled={pixelEffects} theme={themePreset} />
       </div>
     </MotionConfig>
   );

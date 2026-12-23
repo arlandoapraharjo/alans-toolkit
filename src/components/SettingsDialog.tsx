@@ -13,8 +13,10 @@ import {
 } from '../services/aiSettings';
 import { exportTodos, parseBackup } from '../lib/backup';
 import { getTransitionOrigin, runThemeTransition } from '../lib/themeTransition';
+import type { ThemeId } from '../lib/themes';
 import type { Todo } from '../types/todo';
 import { cn } from '../lib/utils';
+import { ThemePicker } from './ui/ThemePicker';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
@@ -23,6 +25,8 @@ interface SettingsDialogProps {
   onClose: () => void;
   theme: ThemeMode;
   onThemeChange: (mode: ThemeMode) => void;
+  themePreset: ThemeId;
+  onThemePresetChange: (theme: ThemeId) => void;
   pixelEffects?: boolean;
   onTogglePixelEffects?: (enabled: boolean) => void;
   todos: Todo[];
@@ -93,6 +97,8 @@ export function SettingsDialog({
   onClose,
   theme,
   onThemeChange,
+  themePreset,
+  onThemePresetChange,
   pixelEffects = true,
   onTogglePixelEffects,
   todos,
@@ -197,9 +203,27 @@ export function SettingsDialog({
             aria-labelledby={`${baseId}-tab-workspace`}
             className="space-y-4"
           >
-            <div className="flex items-center justify-between gap-4 rounded-md border border-border bg-panel px-3 py-2.5">
+            <div className="space-y-2 rounded-md border border-border bg-panel px-3 py-2.5">
               <div>
                 <p className="text-xs font-medium text-fg">Theme</p>
+                <p className="text-xs text-muted">
+                  Built-in palette with light and dark variants.
+                </p>
+              </div>
+              <ThemePicker
+                value={themePreset}
+                onChange={(next, event) => {
+                  if (next === themePreset) return;
+                  runThemeTransition(event ? getTransitionOrigin(event) : undefined, () =>
+                    onThemePresetChange(next)
+                  );
+                }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-4 rounded-md border border-border bg-panel px-3 py-2.5">
+              <div>
+                <p className="text-xs font-medium text-fg">Appearance</p>
                 <p className="text-xs text-muted">Choose light or dark workspace surface.</p>
               </div>
               <Segmented
@@ -212,7 +236,7 @@ export function SettingsDialog({
                     () => onThemeChange(mode)
                   )
                 }
-                ariaLabel="Theme"
+                ariaLabel="Appearance"
                 active={open}
                 accent
               />

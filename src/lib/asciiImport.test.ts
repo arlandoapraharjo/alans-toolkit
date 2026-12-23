@@ -28,6 +28,10 @@ describe('asciiImport', () => {
     expect(txt.cols).toBe(2);
     expect(txt.rows).toBe(2);
 
+    const duneTxt = parseAsciiTextFile('wave.txt', '~~', 'dune');
+    expect(duneTxt.suggestedInk).toBe('#e89b4a');
+    expect(duneTxt.suggestedBg).toBe('#1a130d');
+
     const json = parseAsciiTextFile('spin.json', JSON.stringify({ fps: 15, frames: ['|', '/'] }));
     expect(json.fps).toBe(15);
     expect(json.frames).toEqual(['|', '/']);

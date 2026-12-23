@@ -12,6 +12,13 @@ describe('loadAsciiSettings', () => {
     expect(loadAsciiSettings().customInk).toBe(DEFAULT_ASCII_SETTINGS.customInk);
   });
 
+  it('uses theme defaults when no ASCII settings are stored', () => {
+    expect(loadAsciiSettings('dune').customInk).toBe('#e89b4a');
+    expect(loadAsciiSettings('dune').customBg).toBe('#1a130d');
+    expect(loadAsciiSettings('graphite').customInk).toBe('#2dd4bf');
+    expect(loadAsciiSettings('graphite').customBg).toBe('#101315');
+  });
+
   it('keeps a user-chosen custom ink color', () => {
     localStorage.setItem('oc.ascii.v1', JSON.stringify({ customInk: '#00ff88' }));
     expect(loadAsciiSettings().customInk).toBe('#00ff88');

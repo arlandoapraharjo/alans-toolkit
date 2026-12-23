@@ -4,6 +4,7 @@ import {
   type PixelBurstDetail,
   type PixelBurstKind,
 } from '../../lib/pixelBurst';
+import { DEFAULT_THEME, getTheme, type ThemeId } from '../../lib/themes';
 
 interface BurstPiece {
   x: number;
@@ -25,26 +26,18 @@ interface BurstPiece {
 
 interface PixelClickOverlayProps {
   enabled: boolean;
+  theme?: ThemeId;
 }
 
 const MAX_PARTICLES = 240;
 const CONFETTI_CHARS = ['*', '+', 'x', 'o', '#', '%', ':'];
 const SPARK_CHARS = ['+', '*', '.', ':'];
-const CONFETTI_PALETTE = [
-  '#f5d547',
-  '#60a5fa',
-  '#3b82f6',
-  '#3fb950',
-  '#ff6b6b',
-  '#fb923c',
-  '#93c5fd',
-];
 const DISSOLVE_CHARS = ['#', '%', '&', '@', '$', '*', '+', '-', '=', ':', ';', '/', '\\', '|', '<', '>', '~', '^'];
 const MAX_DISSOLVE_GLYPHS = 44;
 const MONO_FONT = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
 
 /** Idle-sleeping canvas overlay rendering ASCII sparks at clicks and ASCII confetti falling from the top. */
-export function PixelClickOverlay({ enabled }: PixelClickOverlayProps) {
+export function PixelClickOverlay({ enabled, theme = DEFAULT_THEME }: PixelClickOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -56,6 +49,8 @@ export function PixelClickOverlay({ enabled }: PixelClickOverlayProps) {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reducedMotion) return;
+
+    const confettiPalette = getTheme(theme).confetti;
 
     let ctx: CanvasRenderingContext2D | null = null;
     try {
@@ -140,7 +135,7 @@ export function PixelClickOverlay({ enabled }: PixelClickOverlayProps) {
             isConfetti: true,
             life: maxLife,
             maxLife,
-            color: CONFETTI_PALETTE[Math.floor(Math.random() * CONFETTI_PALETTE.length)] ?? accent,
+            color: confettiPalette[Math.floor(Math.random() * confettiPalette.length)] ?? accent,
           });
         }
       } else {
@@ -264,7 +259,7 @@ export function PixelClickOverlay({ enabled }: PixelClickOverlayProps) {
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener(PIXEL_BURST_EVENT, onBurstEvent);
     };
-  }, [enabled]);
+  }, [enabled, theme]);
 
   if (!enabled) return null;
 

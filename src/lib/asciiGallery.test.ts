@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { ASCII_PRESETS, isLightHex, resolveAsciiAppearance } from './asciiGallery';
+import {
+  ASCII_PRESETS,
+  getPresetSuggestedColors,
+  isLightHex,
+  resolveAsciiAppearance,
+} from './asciiGallery';
 import { DEFAULT_ASCII_SETTINGS } from './asciiStorage';
 import type { ImportedAsciiItem } from '../types/ascii';
 
@@ -80,5 +85,34 @@ describe('asciiGallery', () => {
     );
     expect(resolved.inkColor).toBe('#f5d547');
     expect(resolved.bgColor).toBe('#0b1320');
+  });
+
+  it('uses the active theme for ASCII presets, swatches, and workspace tokens', () => {
+    const starfield = ASCII_PRESETS.find(p => p.id === 'starfield')!;
+    const matrix = ASCII_PRESETS.find(p => p.id === 'matrix')!;
+    expect(getPresetSuggestedColors(starfield, 'blueprint').ink).toBe('#f5d547');
+    expect(getPresetSuggestedColors(starfield, 'dune')).toEqual({
+      ink: '#e89b4a',
+      bg: '#1a130d',
+    });
+    expect(getPresetSuggestedColors(matrix, 'graphite').ink).toBe('#4ecb71');
+
+    const dune = resolveAsciiAppearance(
+      { ...DEFAULT_ASCII_SETTINGS, activeId: 'starfield', bgMode: 'adapt' },
+      [],
+      'dune'
+    );
+    expect(dune.inkColor).toBe('#e89b4a');
+    expect(dune.bgColor).toBe('#1a130d');
+    expect((dune.workspaceStyle as Record<string, string>)['--fg']).toBe('#f5ede1');
+    expect((dune.workspaceStyle as Record<string, string>)['--accent-strong']).toBe('#f0b36a');
+
+    const graphite = resolveAsciiAppearance(
+      { ...DEFAULT_ASCII_SETTINGS, activeId: 'starfield', bgMode: 'custom', customBg: '#f2f4f5' },
+      [],
+      'graphite'
+    );
+    expect((graphite.workspaceStyle as Record<string, string>)['--fg']).toBe('#11181b');
+    expect((graphite.workspaceStyle as Record<string, string>)['--accent-strong']).toBe('#0b6b62');
   });
 });

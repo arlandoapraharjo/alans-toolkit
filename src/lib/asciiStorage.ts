@@ -1,4 +1,5 @@
 import type { AsciiBgMode, AsciiColorMode, AsciiSettings, ImportedAsciiItem } from '../types/ascii';
+import { DEFAULT_THEME, getTheme, type ThemeId } from './themes';
 
 const SETTINGS_KEY = 'oc.ascii.v1';
 const FALLBACK_IMPORTS_KEY = 'oc.ascii.imports.v1';
@@ -14,6 +15,15 @@ export const DEFAULT_ASCII_SETTINGS: AsciiSettings = {
   bgMode: 'theme',
   customBg: '#0b1320',
 };
+
+export function defaultAsciiSettings(themeId: ThemeId = DEFAULT_THEME): AsciiSettings {
+  const palette = getTheme(themeId).tokens.dark;
+  return {
+    ...DEFAULT_ASCII_SETTINGS,
+    customInk: palette.accent,
+    customBg: palette.bg,
+  };
+}
 
 const VALID_COLOR_MODES: AsciiColorMode[] = ['auto', 'custom', 'original'];
 const VALID_BG_MODES: AsciiBgMode[] = ['theme', 'adapt', 'custom'];
@@ -49,31 +59,32 @@ export function normalizeAccentBg(bg: string): string {
   return LEGACY_ACCENT_BGS[bg.toLowerCase()] ?? bg;
 }
 
-export function loadAsciiSettings(): AsciiSettings {
+export function loadAsciiSettings(themeId: ThemeId = DEFAULT_THEME): AsciiSettings {
+  const defaults = defaultAsciiSettings(themeId);
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULT_ASCII_SETTINGS;
+    if (!raw) return defaults;
     const obj = JSON.parse(raw) as Record<string, unknown>;
-    const storedInk = isHexColor(obj.customInk) ? obj.customInk : DEFAULT_ASCII_SETTINGS.customInk;
+    const storedInk = isHexColor(obj.customInk) ? obj.customInk : defaults.customInk;
     return {
-      activeId: typeof obj.activeId === 'string' && obj.activeId ? obj.activeId : DEFAULT_ASCII_SETTINGS.activeId,
+      activeId: typeof obj.activeId === 'string' && obj.activeId ? obj.activeId : defaults.activeId,
       opacity:
         typeof obj.opacity === 'number' && Number.isFinite(obj.opacity)
           ? Math.max(0.05, Math.min(0.9, obj.opacity))
-          : DEFAULT_ASCII_SETTINGS.opacity,
+          : defaults.opacity,
       speed:
         typeof obj.speed === 'number' && Number.isFinite(obj.speed)
           ? Math.max(0.25, Math.min(2.5, obj.speed))
-          : DEFAULT_ASCII_SETTINGS.speed,
-      colorMode: VALID_COLOR_MODES.find(m => m === obj.colorMode) ?? DEFAULT_ASCII_SETTINGS.colorMode,
+          : defaults.speed,
+      colorMode: VALID_COLOR_MODES.find(m => m === obj.colorMode) ?? defaults.colorMode,
       customInk: normalizeAccentInk(storedInk),
-      bgMode: VALID_BG_MODES.find(m => m === obj.bgMode) ?? DEFAULT_ASCII_SETTINGS.bgMode,
+      bgMode: VALID_BG_MODES.find(m => m === obj.bgMode) ?? defaults.bgMode,
       customBg: isHexColor(obj.customBg)
         ? normalizeAccentBg(obj.customBg)
-        : DEFAULT_ASCII_SETTINGS.customBg,
+        : defaults.customBg,
     };
   } catch {
-    return DEFAULT_ASCII_SETTINGS;
+    return defaults;
   }
 }
 

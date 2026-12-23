@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { THEMES } from './themes';
 
 const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
 
@@ -23,7 +24,19 @@ function contrast(a: string, b: string) {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
-const themes = { light: readTokens(':root'), dark: readTokens('.dark') };
+function selectorFor(id: string, tone: 'light' | 'dark') {
+  if (id === 'blueprint') return tone === 'light' ? ':root' : '.dark';
+  return `:root[data-theme='${id}']${tone === 'dark' ? '.dark' : ''}`;
+}
+
+const themes = Object.fromEntries(
+  THEMES.flatMap(theme =>
+    (['light', 'dark'] as const).map(tone => [
+      `${theme.id} ${tone}`,
+      readTokens(selectorFor(theme.id, tone)),
+    ])
+  )
+);
 
 describe.each(Object.entries(themes))('%s theme contrast', (_name, t) => {
   it('keeps text, accent marks, and status colors readable on every surface', () => {
@@ -37,5 +50,18 @@ describe.each(Object.entries(themes))('%s theme contrast', (_name, t) => {
     expect(contrast(t['accent-fg']!, t['accent-hover']!)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t['danger-fg']!, t.danger!)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t['border-strong']!, t.bg!)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe.each(THEMES)('$name theme metadata', theme => {
+  it('matches the CSS token blocks', () => {
+    for (const tone of ['light', 'dark'] as const) {
+      const cssTokens = readTokens(selectorFor(theme.id, tone));
+      const tokens = theme.tokens[tone];
+      for (const [key, value] of Object.entries(tokens)) {
+        expect(cssTokens[key], `${theme.id} ${tone} --${key}`).toBe(value);
+      }
+      expect(Object.keys(cssTokens).sort()).toEqual(Object.keys(tokens).sort());
+    }
   });
 });

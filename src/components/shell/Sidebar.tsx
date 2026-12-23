@@ -32,9 +32,11 @@ import { DEFAULT_COLLECTIONS } from '../../lib/tasks';
 import type { ViewCounts } from '../../lib/nav';
 import type { CollectionIcon, CollectionItem, View } from '../../types/todo';
 import { getTransitionOrigin, runThemeTransition } from '../../lib/themeTransition';
+import type { ThemeId } from '../../lib/themes';
 import { cn } from '../../lib/utils';
 import { useDragClickGuard } from '../../hooks/useDragClickGuard';
 import { RollingNumber } from '../ui/RollingNumber';
+import { ThemeMenuButton } from '../ui/ThemePicker';
 
 interface SidebarProps {
   view: View;
@@ -48,6 +50,8 @@ interface SidebarProps {
   onReorderCollections?: (next: CollectionItem[]) => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  themePreset: ThemeId;
+  onThemePresetChange: (theme: ThemeId) => void;
   onOpenSettings: () => void;
 }
 
@@ -295,6 +299,8 @@ export function Sidebar({
   onReorderCollections,
   theme,
   onToggleTheme,
+  themePreset,
+  onThemePresetChange,
   onOpenSettings,
 }: SidebarProps) {
   const [creating, setCreating] = useState(false);
@@ -486,47 +492,58 @@ export function Sidebar({
       </nav>
 
       <div className="flex items-center gap-1 border-t border-border px-2 py-2">
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.9 }}
-          onClick={e => runThemeTransition(getTransitionOrigin(e), onToggleTheme)}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-8 sm:w-8"
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            {theme === 'dark' ? (
-              <motion.span
-                key="sun"
-                initial={{ rotate: -45, scale: 0.5, opacity: 0 }}
-                animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                exit={{ rotate: 45, scale: 0.5, opacity: 0 }}
-                transition={{ type: 'spring', duration: 0.26, bounce: 0.25 }}
-                className="flex items-center justify-center"
-              >
-                <SunMedium className="h-4 w-4" strokeWidth={1.75} />
-              </motion.span>
-            ) : (
-              <motion.span
-                key="moon"
-                initial={{ rotate: 45, scale: 0.5, opacity: 0 }}
-                animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                exit={{ rotate: -45, scale: 0.5, opacity: 0 }}
-                transition={{ type: 'spring', duration: 0.26, bounce: 0.25 }}
-                className="flex items-center justify-center"
-              >
-                <MoonStar className="h-4 w-4" strokeWidth={1.75} />
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </motion.button>
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          aria-label="Settings"
-          className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-8 sm:w-8"
-        >
-          <Settings className="h-4 w-4" strokeWidth={1.75} />
-        </button>
+        <ThemeMenuButton
+          value={themePreset}
+          onChange={(next, event) => {
+            if (next === themePreset) return;
+            runThemeTransition(event ? getTransitionOrigin(event) : undefined, () =>
+              onThemePresetChange(next)
+            );
+          }}
+        />
+        <div className="ml-auto flex items-center gap-1">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.9 }}
+            onClick={e => runThemeTransition(getTransitionOrigin(e), onToggleTheme)}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-8 sm:w-8"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              {theme === 'dark' ? (
+                <motion.span
+                  key="sun"
+                  initial={{ rotate: -45, scale: 0.5, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: 45, scale: 0.5, opacity: 0 }}
+                  transition={{ type: 'spring', duration: 0.26, bounce: 0.25 }}
+                  className="flex items-center justify-center"
+                >
+                  <SunMedium className="h-4 w-4" strokeWidth={1.75} />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="moon"
+                  initial={{ rotate: 45, scale: 0.5, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: -45, scale: 0.5, opacity: 0 }}
+                  transition={{ type: 'spring', duration: 0.26, bounce: 0.25 }}
+                  className="flex items-center justify-center"
+                >
+                  <MoonStar className="h-4 w-4" strokeWidth={1.75} />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Settings"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:h-8 sm:w-8"
+          >
+            <Settings className="h-4 w-4" strokeWidth={1.75} />
+          </button>
+        </div>
       </div>
     </aside>
   );

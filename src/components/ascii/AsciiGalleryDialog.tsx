@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Ban, Check, Loader2, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import { ASCII_PRESETS } from '../../lib/asciiGallery';
+import { ASCII_PRESETS, getPresetSuggestedColors } from '../../lib/asciiGallery';
 import { importAsciiFile } from '../../lib/asciiImport';
-import { DEFAULT_ASCII_SETTINGS } from '../../lib/asciiStorage';
+import { defaultAsciiSettings } from '../../lib/asciiStorage';
+import { DEFAULT_THEME, getTheme, type ThemeId } from '../../lib/themes';
 import type { AsciiBgMode, AsciiColorMode, AsciiSettings, ImportedAsciiItem } from '../../types/ascii';
 import { cn } from '../../lib/utils';
 import { Dialog } from '../ui/Dialog';
@@ -18,10 +19,8 @@ interface AsciiGalleryDialogProps {
   importedItems: ImportedAsciiItem[];
   onImportItem: (item: ImportedAsciiItem) => Promise<void>;
   onDeleteItem: (id: string) => Promise<void>;
+  theme?: ThemeId;
 }
-
-const INK_SWATCHES = ['#f5d547', '#60a5fa', '#3fb950', '#fb923c', '#e8eff8'];
-const BG_SWATCHES = ['#0b1320', '#081320', '#12233d', '#1e3a5f', '#edf2f9'];
 
 const COLOR_MODE_OPTIONS: readonly SegmentedOption<AsciiColorMode>[] = [
   { id: 'auto', label: 'Auto' },
@@ -50,8 +49,10 @@ export function AsciiGalleryDialog({
   importedItems,
   onImportItem,
   onDeleteItem,
+  theme = DEFAULT_THEME,
 }: AsciiGalleryDialogProps) {
   const titleId = useId();
+  const themePreset = getTheme(theme);
   const fileRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +77,7 @@ export function AsciiGalleryDialog({
     setError(null);
     setNotice(null);
     try {
-      const item = await importAsciiFile(file);
+      const item = await importAsciiFile(file, theme);
       await onImportItem(item);
       onChangeSettings({
         ...settingsRef.current,
@@ -246,6 +247,7 @@ export function AsciiGalleryDialog({
 
           {ASCII_PRESETS.map(preset => {
             const active = settings.activeId === preset.id;
+            const colors = getPresetSuggestedColors(preset, theme);
             return (
               <button
                 key={preset.id}
@@ -261,11 +263,11 @@ export function AsciiGalleryDialog({
               >
                 <div
                   className="relative h-20 w-full overflow-hidden"
-                  style={{ backgroundColor: preset.suggestedBg }}
+                  style={{ backgroundColor: colors.bg }}
                 >
                   <AsciiCanvas
                     presetId={preset.id}
-                    inkColor={preset.suggestedInk}
+                    inkColor={colors.ink}
                     fontSize={5}
                     paused={!open}
                     className="h-full w-full"
@@ -307,7 +309,7 @@ export function AsciiGalleryDialog({
                       onChange={e => onChangeSettings({ ...settings, customInk: e.target.value })}
                       className="h-6 w-6 cursor-pointer rounded-full border border-border bg-transparent p-0"
                     />
-                    {INK_SWATCHES.map(hex => (
+                    {themePreset.ascii.inks.map(hex => (
                       <button
                         key={hex}
                         type="button"
@@ -344,7 +346,7 @@ export function AsciiGalleryDialog({
                       onChange={e => onChangeSettings({ ...settings, customBg: e.target.value })}
                       className="h-6 w-6 cursor-pointer rounded-full border border-border bg-transparent p-0"
                     />
-                    {BG_SWATCHES.map(hex => (
+                    {themePreset.ascii.bgs.map(hex => (
                       <button
                         key={hex}
                         type="button"
@@ -401,7 +403,7 @@ export function AsciiGalleryDialog({
 
           <button
             type="button"
-            onClick={() => onChangeSettings(DEFAULT_ASCII_SETTINGS)}
+            onClick={() => onChangeSettings(defaultAsciiSettings(theme))}
             className="inline-flex h-6 items-center gap-1 rounded-full border border-border bg-surface px-2.5 text-[11px] text-muted transition-colors hover:text-fg"
           >
             <RotateCcw className="h-3 w-3" strokeWidth={1.75} />

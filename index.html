@@ -11,7 +11,7 @@
 
   <!-- Security Headers & Defense-in-Depth Meta Tags -->
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'sha256-0YEZArZlvsy0uAqb7bWI0hPA3UbiNGKz8MCbe3Se7GI='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+    content="default-src 'self'; script-src 'self' 'sha256-rmcJxn+48cjfG24B9/drtQhG3uDTx2NgjGCpfgqdwYE='; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com https://api.openai.com https://api.anthropic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
 
   <title>Overclocked — Tasks</title>
@@ -25,6 +25,10 @@
         var stored = localStorage.getItem('oc.theme');
         var dark = stored === 'dark' || ((!stored || stored === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.classList.toggle('dark', dark);
+        var preset = localStorage.getItem('oc.themePreset');
+        if (preset === 'blueprint' || preset === 'dune' || preset === 'graphite') {
+          document.documentElement.dataset.theme = preset;
+        }
       } catch (e) { }
     })();
   </script>

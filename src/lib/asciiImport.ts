@@ -1,4 +1,5 @@
 import type { ImportedAsciiItem } from '../types/ascii';
+import { DEFAULT_THEME, getTheme, type ThemeId } from './themes';
 
 const ASCII_RAMP = ' .:-=+*#%@';
 const MAX_COLS = 80;
@@ -119,8 +120,13 @@ function padFrameLines(lines: string[], cols: number, rows: number): string {
 }
 
 /** Parses `.txt`, `.json`, or `.cast` (asciinema v2) into an ImportedAsciiItem. */
-export function parseAsciiTextFile(fileName: string, content: string): ImportedAsciiItem {
+export function parseAsciiTextFile(
+  fileName: string,
+  content: string,
+  themeId: ThemeId = DEFAULT_THEME
+): ImportedAsciiItem {
   const name = baseName(fileName);
+  const themePalette = getTheme(themeId).tokens.dark;
   const trimmed = content.trim();
   if (!trimmed) {
     throw new Error('The selected file is empty.');
@@ -200,8 +206,8 @@ export function parseAsciiTextFile(fileName: string, content: string): ImportedA
     rows,
     fps,
     frames,
-    suggestedInk: '#f5d547',
-    suggestedBg: '#0b1320',
+    suggestedInk: themePalette.accent,
+    suggestedBg: themePalette.bg,
     createdAt: Date.now(),
   };
 }
@@ -392,7 +398,10 @@ async function decodeVideoFrames(file: File): Promise<ImportedAsciiItem> {
 }
 
 /** Imports a GIF, video, image, or ASCII text/JSON/cast file into a lightweight frame item. */
-export async function importAsciiFile(file: File): Promise<ImportedAsciiItem> {
+export async function importAsciiFile(
+  file: File,
+  themeId: ThemeId = DEFAULT_THEME
+): Promise<ImportedAsciiItem> {
   const lower = file.name.toLowerCase();
   const type = file.type.toLowerCase();
 
@@ -406,7 +415,7 @@ export async function importAsciiFile(file: File): Promise<ImportedAsciiItem> {
     return decodeStaticImage(file, 'image');
   }
   if (/\.(txt|json|cast)$/.test(lower) || type.startsWith('text/')) {
-    return parseAsciiTextFile(file.name, await file.text());
+    return parseAsciiTextFile(file.name, await file.text(), themeId);
   }
 
   throw new Error('Unsupported file type. Use .gif, .mp4, .webm, .png, .jpg, .txt, .json, or .cast.');
