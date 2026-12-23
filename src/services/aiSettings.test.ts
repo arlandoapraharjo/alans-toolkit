@@ -90,6 +90,47 @@ describe('saveAISettings', () => {
     saveAISettings({ ...base, apiKey: unicodeKey, storageMode: 'local' });
     expect(getAISettings().apiKey).toBe(unicodeKey);
   });
+
+  it('prefers session storage over device storage', () => {
+    saveAISettings({ ...base, apiKey: 'local-key', storageMode: 'local' });
+    saveAISettings({ ...base, apiKey: 'session-key', storageMode: 'session' });
+    expect(getAISettings()).toMatchObject({ apiKey: 'session-key', storageMode: 'session' });
+  });
+
+  it('falls back to safe defaults for unknown providers and invalid model strings', () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ provider: 'evil', model: '<script>alert(1)</script>', secKey: '' })
+    );
+    expect(getAISettings()).toMatchObject({
+      provider: 'gemini',
+      model: DEFAULT_MODELS.gemini,
+      storageMode: 'local',
+    });
+
+    localStorage.setItem(KEY, JSON.stringify({ provider: 'claude', model: 'bad model name' }));
+    expect(getAISettings()).toMatchObject({
+      provider: 'claude',
+      model: DEFAULT_MODELS.claude,
+    });
+
+    localStorage.setItem(KEY, '[]');
+    expect(getAISettings()).toMatchObject({ provider: 'gemini', model: DEFAULT_MODELS.gemini });
+  });
+
+  it('normalizes provider and model when saving', () => {
+    saveAISettings({
+      provider: 'nope' as AISettings['provider'],
+      apiKey: '  spaced-key  ',
+      model: 'bad model',
+      storageMode: 'session',
+    });
+    expect(getAISettings()).toMatchObject({
+      provider: 'gemini',
+      model: DEFAULT_MODELS.gemini,
+      apiKey: 'spaced-key',
+    });
+  });
 });
 
 describe('clearAllAISettings', () => {

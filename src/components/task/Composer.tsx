@@ -38,6 +38,8 @@ const RECURRENCE_OPTIONS: ChipOption<'' | RecurrenceRule>[] = [
 
 interface ComposerProps {
   categories?: Category[];
+  defaultCategory?: Category;
+  defaultDueDate?: string;
   onAdd: (todo: NewTodo) => void;
   onAddBatch: (todos: NewTodo[]) => void;
   onOpenSettings: () => void;
@@ -46,6 +48,8 @@ interface ComposerProps {
 
 export function Composer({
   categories = CATEGORIES,
+  defaultCategory = 'General',
+  defaultDueDate = '',
   onAdd,
   onAddBatch,
   onOpenSettings,
@@ -53,12 +57,20 @@ export function Composer({
 }: ComposerProps) {
   const categoryOptions: ChipOption<Category>[] = categories.map(c => ({ value: c, label: c }));
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<Category>('General');
+  const [category, setCategory] = useState<Category>(defaultCategory);
   const [priority, setPriority] = useState<Priority>('medium');
-  const [dueDate, setDueDate] = useState('');
+  const [dueDate, setDueDate] = useState(defaultDueDate);
   const [estimate, setEstimate] = useState('');
   const [recurrence, setRecurrence] = useState<'' | RecurrenceRule>('');
   const [focused, setFocused] = useState(false);
+
+  const prevDefaultsRef = useRef({ category: defaultCategory, dueDate: defaultDueDate });
+  useEffect(() => {
+    const prev = prevDefaultsRef.current;
+    prevDefaultsRef.current = { category: defaultCategory, dueDate: defaultDueDate };
+    setCategory(curr => (curr === prev.category ? defaultCategory : curr));
+    setDueDate(curr => (curr === prev.dueDate ? defaultDueDate : curr));
+  }, [defaultCategory, defaultDueDate]);
 
   const [notesOpen, setNotesOpen] = useState(false);
   const [notes, setNotes] = useState('');
@@ -106,12 +118,12 @@ export function Composer({
   const showMeta =
     focused ||
     !!title ||
-    !!dueDate ||
+    dueDate !== defaultDueDate ||
     !!estimate ||
     !!recurrence ||
     notesOpen ||
     priority !== 'medium' ||
-    category !== 'General';
+    category !== defaultCategory;
 
   function resetNotes() {
     abortRef.current?.abort();
@@ -138,8 +150,8 @@ export function Composer({
     emitElementPixelBurst(addBtnRef.current ?? inputRef.current, 'add');
     setTitle('');
     setPriority('medium');
-    setCategory('General');
-    setDueDate('');
+    setCategory(defaultCategory);
+    setDueDate(defaultDueDate);
     setEstimate('');
     setRecurrence('');
     inputRef.current?.focus();

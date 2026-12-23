@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'motion/react';
+import { useNavigate } from 'react-router';
 import { useCollections } from './hooks/useCollections';
 import { useToday } from './hooks/useToday';
 import { useTodos } from './hooks/useTodos';
 import { Sidebar } from './components/shell/Sidebar';
 import { TopBar } from './components/shell/TopBar';
-import { PageHeader } from './components/shell/PageHeader';
+import { PageHeader, type PriorityFilter } from './components/shell/PageHeader';
 import { Composer } from './components/task/Composer';
 import { TaskList } from './components/task/TaskList';
 import { CommandPalette } from './components/CommandPalette';
 import { SettingsDialog, type ThemeMode } from './components/SettingsDialog';
+import { ShortcutsDialog } from './components/ShortcutsDialog';
 import { getTheme, readThemePreset, saveThemePreset, themeFaviconHref, type ThemeId } from './lib/themes';
 import { AsciiCanvas } from './components/ascii/AsciiCanvas';
 import { AsciiGalleryDialog } from './components/ascii/AsciiGalleryDialog';
@@ -26,6 +28,7 @@ import {
   type SortMode,
 } from './lib/nav';
 import { runViewTransition } from './lib/viewTransition';
+import { addDaysISO } from './lib/date';
 import { formatMinutes, sumMinutes } from './lib/duration';
 import { exportTodos } from './lib/backup';
 import { resolveAsciiAppearance } from './lib/asciiGallery';
@@ -87,6 +90,7 @@ function readInitialSort(): SortMode {
 }
 
 export default function App() {
+  const navigateTo = useNavigate();
   const {
     todos,
     storageError: todoStorageError,
@@ -95,6 +99,8 @@ export default function App() {
     toggleTodo,
     updateTodo,
     deleteTodo,
+    duplicateTodo,
+    rescheduleOverdueToToday,
     clearCompleted,
     replaceTodos,
     reorderTodos,
@@ -128,12 +134,14 @@ export default function App() {
   const theme: 'light' | 'dark' = themeMode === 'system' ? (systemDark ? 'dark' : 'light') : themeMode;
   const [view, setView] = useState<View>(() => readInitialView(categoryNames));
   const [sort, setSort] = useState<SortMode>(readInitialSort);
+  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [pixelEffects, setPixelEffects] = useState<boolean>(readPixelEffectsEnabled);
   const [asciiSettings, setAsciiSettings] = useState<AsciiSettings>(() =>
@@ -191,14 +199,32 @@ export default function App() {
   const searchRef = useRef<HTMLInputElement>(null);
 
   const today = useToday();
-  const visible = useMemo(
-    () => sortTodos(viewTodos(todos, view, query, today), sort),
-    [todos, view, query, today, sort]
-  );
+  const visible = useMemo(() => {
+    const filtered = viewTodos(todos, view, query, today);
+    const byPriority =
+      priorityFilter === 'all' ? filtered : filtered.filter(t => t.priority === priorityFilter);
+    return sortTodos(byPriority, sort);
+  }, [todos, view, query, today, sort, priorityFilter]);
   const counts = useMemo(
     () => countViews(todos, categoryNames, today),
     [todos, categoryNames, today]
   );
+  const overdueCount = useMemo(
+    () => todos.filter(t => !t.completed && !!t.dueDate && t.dueDate < today).length,
+    [todos, today]
+  );
+  const composerDefaultCategory = useMemo(() => {
+    if (view.startsWith('category:')) {
+      const name = view.slice(9);
+      if (categoryNames.includes(name)) return name;
+    }
+    return categoryNames.includes('General') ? 'General' : (categoryNames[0] ?? 'General');
+  }, [view, categoryNames]);
+  const composerDefaultDueDate = useMemo(() => {
+    if (view === 'today') return today;
+    if (view === 'upcoming') return addDaysISO(1);
+    return '';
+  }, [view, today]);
   const todayCleared =
     view === 'today' &&
     counts.today === 0 &&
@@ -236,12 +262,15 @@ export default function App() {
     }
   }, [todos, view, unfinished, query]);
 
-  const remaining = formatMinutes(sumMinutes(visible));
+  const remaining = formatMinutes(
+    sumMinutes(view === 'completed' ? visible : visible.filter(t => !t.completed))
+  );
   const meta = (
     <>
       <RollingNumber value={visible.length} /> {visible.length === 1 ? 'task' : 'tasks'}
+      {priorityFilter !== 'all' ? ` · ${priorityFilter} priority` : ''}
       {query.trim() ? ` · matching “${query.trim()}”` : ''}
-      {remaining ? ` · ~${remaining} left` : ''}
+      {remaining ? ` · ~${remaining} ${view === 'completed' ? 'done' : 'left'}` : ''}
     </>
   );
 
@@ -306,6 +335,7 @@ export default function App() {
       const apply = () => {
         setView(next);
         setQuery('');
+        setPriorityFilter('all');
         setSelectedId(null);
         setOpenId(null);
         setSidebarOpen(false);
@@ -334,6 +364,7 @@ export default function App() {
         setView('all');
       }
       setQuery('');
+      setPriorityFilter('all');
       setSelectedId(todo.id);
       setOpenId(todo.id);
     },
@@ -394,6 +425,21 @@ export default function App() {
     }
   }, [canUndo, undoAt]);
 
+  const handleDuplicate = useCallback(
+    (id: string) => {
+      const copy = duplicateTodo(id);
+      if (copy) {
+        setSelectedId(copy.id);
+        setOpenId(copy.id);
+      }
+    },
+    [duplicateTodo]
+  );
+
+  const handleRescheduleOverdue = useCallback(() => {
+    rescheduleOverdueToToday(today);
+  }, [rescheduleOverdueToToday, today]);
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -421,6 +467,9 @@ export default function App() {
       } else if (e.key === '/') {
         e.preventDefault();
         searchRef.current?.focus();
+      } else if (e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen(true);
       } else if (e.key === 'Escape') {
         setSidebarOpen(false);
       }
@@ -444,6 +493,7 @@ export default function App() {
       <Sidebar
         view={view}
         counts={counts}
+        overdueCount={overdueCount}
         collections={collections}
         open={sidebarOpen}
         onNavigate={navigate}
@@ -466,6 +516,7 @@ export default function App() {
           onOpenPalette={() => setPaletteOpen(true)}
           onOpenSidebar={() => setSidebarOpen(true)}
           onOpenGallery={() => setGalleryOpen(true)}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
           searchRef={searchRef}
         />
 
@@ -519,11 +570,18 @@ export default function App() {
                 percent={percent}
                 sort={sort}
                 onSortChange={setSort}
+                priorityFilter={priorityFilter}
+                onPriorityFilterChange={setPriorityFilter}
+                onClearCompleted={
+                  view === 'completed' && counts.completed > 0 ? clearCompleted : undefined
+                }
               />
 
               <div className="mt-5">
                 <Composer
                   categories={categoryNames}
+                  defaultCategory={composerDefaultCategory}
+                  defaultDueDate={composerDefaultDueDate}
                   onAdd={addTodo}
                   onAddBatch={addBatch}
                   onOpenSettings={() => setSettingsOpen(true)}
@@ -538,6 +596,7 @@ export default function App() {
                   categories={categoryNames}
                   view={view}
                   query={query}
+                  priorityFilter={priorityFilter}
                   sort={sort}
                   todayCleared={todayCleared}
                   selectedId={activeSelectedId}
@@ -546,11 +605,14 @@ export default function App() {
                   onOpen={setOpenId}
                   onToggle={toggleTodo}
                   onDelete={deleteTodo}
+                  onDuplicate={handleDuplicate}
                   onChange={updateTodo}
                   onReorder={reorderTodos}
+                  onRescheduleOverdue={handleRescheduleOverdue}
                   onNavigate={navigate}
                   onFocusComposer={focusComposer}
                   onClearSearch={() => setQuery('')}
+                  onClearPriorityFilter={() => setPriorityFilter('all')}
                   onLoadSamples={todos.length === 0 ? loadSamples : undefined}
                 />
               </div>
@@ -560,7 +622,16 @@ export default function App() {
       </div>
 
       <AnimatePresence mode="wait">
-        {canUndo && <Toast key={undoAt} message={undoLabel} actionLabel="Undo" onAction={handleUndo} />}
+        {canUndo && (
+          <Toast
+            key={undoAt}
+            message={undoLabel}
+            actionLabel="Undo"
+            actionHint="Ctrl+Z"
+            onAction={handleUndo}
+            onDismiss={expireUndo}
+          />
+        )}
       </AnimatePresence>
 
       {paletteOpen && (
@@ -575,10 +646,19 @@ export default function App() {
           onNewTask={focusComposer}
           onToggleTheme={toggleTheme}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
           onOpenGallery={() => setGalleryOpen(true)}
+          onOpenPath={path => navigateTo(path)}
           onExport={() => exportTodos(todos)}
           onClearCompleted={clearCompleted}
+          overdueCount={overdueCount}
+          onRescheduleOverdue={handleRescheduleOverdue}
+          onLoadSamples={loadSamples}
         />
+      )}
+
+      {shortcutsOpen && (
+        <ShortcutsDialog open onClose={() => setShortcutsOpen(false)} />
       )}
 
       {galleryOpen && (
@@ -607,6 +687,7 @@ export default function App() {
           todos={todos}
           onImport={next => replaceTodos(next, 'Tasks imported')}
           onClearAll={() => replaceTodos([], 'All tasks cleared')}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
         />
       )}
 

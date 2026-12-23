@@ -10,9 +10,11 @@ export interface AISettings {
 
 const STORAGE_KEY = 'oc_todo_ai_settings_v2';
 const LEGACY_STORAGE_KEY = 'focusflow_ai_settings_v1';
-const CIPHER_SALT = 0x5a; // Obfuscation XOR mask to prevent plaintext API key exposure
+const CIPHER_SALT = 0x5a; // Obfuscation XOR mask, not encryption; any same-origin script can reverse it.
+const PROVIDERS: readonly AIProvider[] = ['gemini', 'openai', 'claude'];
+const MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 
-// Obfuscate sensitive credentials in client-side storage (fail closed on error).
+// Obfuscate credentials in client-side storage (fail closed on error).
 export function obfuscate(text: string): string {
   if (!text) return '';
   try {
@@ -41,19 +43,47 @@ export const DEFAULT_MODELS: Record<AIProvider, string> = {
   claude: 'claude-haiku-5-5',
 };
 
+export function normalizeProvider(value: unknown): AIProvider {
+  return PROVIDERS.find(provider => provider === value) ?? 'gemini';
+}
+
+export function normalizeModel(value: unknown, provider: AIProvider): string {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (MODEL_PATTERN.test(trimmed)) return trimmed;
+  }
+  return DEFAULT_MODELS[provider];
+}
+
+function asRecord(raw: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(raw);
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    ? (parsed as Record<string, unknown>)
+    : {};
+}
+
+function parseStoredSettings(raw: string, storageMode: StorageMode): AISettings {
+  const obj = asRecord(raw);
+  const provider = normalizeProvider(obj.provider);
+  const encoded =
+    typeof obj.secKey === 'string' && obj.secKey
+      ? obj.secKey
+      : typeof obj.apiKey === 'string'
+        ? obj.apiKey
+        : '';
+  return {
+    provider,
+    apiKey: deobfuscate(encoded),
+    model: normalizeModel(obj.model, provider),
+    storageMode,
+  };
+}
+
 export function getAISettings(): AISettings {
   // Check sessionStorage first (session-only keys take priority)
   try {
     const sessionRaw = sessionStorage.getItem(STORAGE_KEY);
-    if (sessionRaw) {
-      const parsed = JSON.parse(sessionRaw);
-      return {
-        provider: parsed.provider || 'gemini',
-        apiKey: deobfuscate(parsed.secKey || parsed.apiKey || ''),
-        model: parsed.model || DEFAULT_MODELS[parsed.provider as AIProvider] || DEFAULT_MODELS.gemini,
-        storageMode: 'session',
-      };
-    }
+    if (sessionRaw) return parseStoredSettings(sessionRaw, 'session');
   } catch (e) {
     console.warn('Could not read session AI settings:', e);
   }
@@ -61,25 +91,18 @@ export function getAISettings(): AISettings {
   // Then check localStorage
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        provider: parsed.provider || 'gemini',
-        apiKey: deobfuscate(parsed.secKey || parsed.apiKey || ''),
-        model: parsed.model || DEFAULT_MODELS[parsed.provider as AIProvider] || DEFAULT_MODELS.gemini,
-        storageMode: 'local',
-      };
-    }
+    if (raw) return parseStoredSettings(raw, 'local');
 
     // Check legacy key for migration
     const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
     if (legacyRaw) {
-      const parsed = JSON.parse(legacyRaw);
+      const obj = asRecord(legacyRaw);
       localStorage.removeItem(LEGACY_STORAGE_KEY);
+      const provider = normalizeProvider(obj.provider);
       const migrated: AISettings = {
-        provider: parsed.provider || 'gemini',
-        apiKey: parsed.apiKey || '',
-        model: parsed.model || DEFAULT_MODELS[parsed.provider as AIProvider] || DEFAULT_MODELS.gemini,
+        provider,
+        apiKey: typeof obj.apiKey === 'string' ? obj.apiKey : '',
+        model: normalizeModel(obj.model, provider),
         storageMode: 'local',
       };
       saveAISettings(migrated);
@@ -99,9 +122,10 @@ export function getAISettings(): AISettings {
 
 export function saveAISettings(settings: AISettings): void {
   try {
+    const provider = normalizeProvider(settings.provider);
     const payload = {
-      provider: settings.provider,
-      model: settings.model,
+      provider,
+      model: normalizeModel(settings.model, provider),
       storageMode: settings.storageMode,
       secKey: obfuscate(settings.apiKey.trim()),
     };

@@ -99,4 +99,71 @@ describe('TaskList grouped keyboard navigation', () => {
     ]);
     expect(screen.getByRole('heading', { name: 'Overdue' })).toBeTruthy();
   });
+
+  it('supports p/d/e quick triage shortcuts, Move to today action, and priority filter reset', () => {
+    const onChange = vi.fn();
+    const onOpen = vi.fn();
+    const onRescheduleOverdue = vi.fn();
+    const onClearPriorityFilter = vi.fn();
+
+    render(
+      <TaskList
+        todos={[todo('overdue-1', 'Overdue task', '2026-06-14')]}
+        view="today"
+        query=""
+        sort="manual"
+        selectedId="overdue-1"
+        openId={null}
+        onSelect={vi.fn()}
+        onOpen={onOpen}
+        onToggle={vi.fn()}
+        onDelete={vi.fn()}
+        onChange={onChange}
+        onReorder={vi.fn()}
+        onRescheduleOverdue={onRescheduleOverdue}
+        onNavigate={vi.fn()}
+        onFocusComposer={vi.fn()}
+        onClearSearch={vi.fn()}
+      />
+    );
+
+    fireEvent.keyDown(window, { key: 'p' });
+    expect(onChange).toHaveBeenLastCalledWith('overdue-1', { priority: 'high' });
+
+    fireEvent.keyDown(window, { key: 'd' });
+    expect(onChange).toHaveBeenLastCalledWith('overdue-1', { dueDate: '2026-06-15' });
+
+    fireEvent.keyDown(window, { key: 'e' });
+    expect(onOpen).toHaveBeenCalledWith('overdue-1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move to today' }));
+    expect(onRescheduleOverdue).toHaveBeenCalledOnce();
+
+    cleanup();
+    render(
+      <TaskList
+        todos={[]}
+        view="inbox"
+        query=""
+        priorityFilter="high"
+        sort="manual"
+        selectedId={null}
+        openId={null}
+        onSelect={vi.fn()}
+        onOpen={vi.fn()}
+        onToggle={vi.fn()}
+        onDelete={vi.fn()}
+        onChange={vi.fn()}
+        onReorder={vi.fn()}
+        onNavigate={vi.fn()}
+        onFocusComposer={vi.fn()}
+        onClearSearch={vi.fn()}
+        onClearPriorityFilter={onClearPriorityFilter}
+      />
+    );
+
+    expect(screen.getByText('No high priority tasks here.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filter' }));
+    expect(onClearPriorityFilter).toHaveBeenCalledOnce();
+  });
 });

@@ -11,7 +11,7 @@ import {
   type AISettings,
   type StorageMode,
 } from '../services/aiSettings';
-import { exportTodos, parseBackup } from '../lib/backup';
+import { MAX_BACKUP_BYTES, exportTodos, parseBackup } from '../lib/backup';
 import { getTransitionOrigin, runThemeTransition } from '../lib/themeTransition';
 import type { ThemeId } from '../lib/themes';
 import type { Todo } from '../types/todo';
@@ -32,6 +32,7 @@ interface SettingsDialogProps {
   todos: Todo[];
   onImport: (todos: Todo[]) => void;
   onClearAll: () => void;
+  onOpenShortcuts?: () => void;
 }
 
 type SettingsTab = 'workspace' | 'ai';
@@ -104,6 +105,7 @@ export function SettingsDialog({
   todos,
   onImport,
   onClearAll,
+  onOpenShortcuts,
 }: SettingsDialogProps) {
   const [tab, setTab] = useState<SettingsTab>('workspace');
   const [ai, setAi] = useState<AISettings>(getAISettings);
@@ -154,6 +156,9 @@ export function SettingsDialog({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
+      if (file.size > MAX_BACKUP_BYTES) {
+        throw new Error('That backup is too large. The limit is 5 MB.');
+      }
       const next = parseBackup(await file.text());
       onImport(next);
       setNotice(`Imported ${next.length} ${next.length === 1 ? 'task' : 'tasks'}.`);
@@ -351,6 +356,18 @@ export function SettingsDialog({
             <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted">
               <span>Overclocked To-Do</span>
               <div className="flex items-center gap-3">
+                {onOpenShortcuts && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenShortcuts();
+                    }}
+                    className="hover:text-fg hover:underline"
+                  >
+                    Shortcuts
+                  </button>
+                )}
                 <a
                   href="https://github.com/arlandoapraharjo/overclocked-todo-lists"
                   target="_blank"
@@ -465,7 +482,8 @@ export function SettingsDialog({
 
             {ai.storageMode === 'local' && (
               <p className="text-xs text-warning">
-                Stored on this device. Any script on this origin can read it.
+                Stored on this device, obfuscated rather than encrypted. Any script on this origin
+                can read it.
               </p>
             )}
 

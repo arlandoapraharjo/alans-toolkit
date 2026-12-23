@@ -1,6 +1,12 @@
+import { MemoryRouter } from 'react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Sidebar } from './Sidebar';
+
+function renderWithRouter(ui: ReactElement) {
+  return render(<MemoryRouter>{ui}</MemoryRouter>);
+}
 
 afterEach(() => {
   cleanup();
@@ -18,7 +24,7 @@ const emptyCounts = {
 describe('Sidebar collection icons', () => {
   it('live-suggests collection icons as you type and respects manual icon overrides', () => {
     const onAddCollection = vi.fn(() => true);
-    render(
+    renderWithRouter(
       <Sidebar
         view="inbox"
         counts={emptyCounts}
@@ -60,7 +66,7 @@ describe('Sidebar collection icons', () => {
 
   it('keeps the rename editor open when the rename is rejected', () => {
     const onRenameCollection = vi.fn(() => false);
-    render(
+    renderWithRouter(
       <Sidebar
         view="inbox"
         counts={emptyCounts}
@@ -86,7 +92,7 @@ describe('Sidebar collection icons', () => {
 
   it('opens the current theme swatch menu, selects a preset with the keyboard, and closes on Escape', () => {
     const onThemePresetChange = vi.fn();
-    render(
+    renderWithRouter(
       <Sidebar
         view="inbox"
         counts={emptyCounts}
@@ -128,7 +134,7 @@ describe('Sidebar collection icons', () => {
 
   it('reorders collections with Alt+Arrow keys', () => {
     const onReorderCollections = vi.fn();
-    render(
+    renderWithRouter(
       <Sidebar
         view="inbox"
         counts={emptyCounts}
@@ -155,5 +161,26 @@ describe('Sidebar collection icons', () => {
       'Urgent',
       'General',
     ]);
+  });
+
+  it('links the brand mark and Home item back to the landing page and highlights overdue Today count', () => {
+    renderWithRouter(
+      <Sidebar
+        view="inbox"
+        counts={{ ...emptyCounts, today: 3 }}
+        overdueCount={2}
+        open={true}
+        onNavigate={vi.fn()}
+        theme="dark"
+        onToggleTheme={vi.fn()}
+        themePreset="blueprint"
+        onThemePresetChange={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('link', { name: 'Back to home' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/');
+    expect(screen.getByRole('button', { name: /Today/ }).innerHTML).toContain('text-danger');
   });
 });

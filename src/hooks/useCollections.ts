@@ -11,6 +11,7 @@ function parseCollections(raw: string | null): CollectionItem[] | null {
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return null;
     const list = parsed
+      .slice(0, 100)
       .map(item => {
         if (!item || typeof item !== 'object') return null;
         const obj = item as Record<string, unknown>;

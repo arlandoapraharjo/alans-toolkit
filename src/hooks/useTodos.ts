@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Category, Priority, RecurrenceRule, Todo } from '../types/todo';
-import { addDaysISO, nextRecurrenceDate } from '../lib/date';
+import { addDaysISO, nextRecurrenceDate, todayISO } from '../lib/date';
 import { normalizeTodo, uid } from '../lib/tasks';
 
 const STORAGE_KEY = 'oc.tasks.v2';
@@ -290,6 +290,60 @@ export function useTodos() {
     setTodos(next);
   }, []);
 
+  const duplicateTodo = useCallback(
+    (id: string): Todo | null => {
+      const list = todosRef.current;
+      const index = list.findIndex(t => t.id === id);
+      const target = list[index];
+      if (index === -1 || !target) return null;
+      const now = Date.now();
+      const suffix = ' (copy)';
+      const title =
+        target.title.length + suffix.length <= 150
+          ? `${target.title}${suffix}`
+          : `${target.title.slice(0, 150 - suffix.length).trimEnd()}${suffix}`;
+      const copy: Todo = {
+        ...target,
+        id: uid(),
+        title,
+        completed: false,
+        completedAt: undefined,
+        subtasks: target.subtasks?.map(s => ({ ...s, id: uid(), completed: false })),
+        createdAt: now,
+        updatedAt: undefined,
+      };
+      const next = [...list.slice(0, index + 1), copy, ...list.slice(index + 1)];
+      recordUndo({ label: 'Task duplicated', mode: 'replace', snapshot: list });
+      todosRef.current = next;
+      setTodos(next);
+      return copy;
+    },
+    [recordUndo]
+  );
+
+  const rescheduleOverdueToToday = useCallback(
+    (today = todayISO()): number => {
+      const list = todosRef.current;
+      const count = list.filter(t => !t.completed && !!t.dueDate && t.dueDate < today).length;
+      if (!count) return 0;
+      const now = Date.now();
+      const next = list.map(t =>
+        !t.completed && !!t.dueDate && t.dueDate < today
+          ? { ...t, dueDate: today, updatedAt: now }
+          : t
+      );
+      recordUndo({
+        label: `Moved ${count} overdue ${count === 1 ? 'task' : 'tasks'} to Today`,
+        mode: 'replace',
+        snapshot: list,
+      });
+      todosRef.current = next;
+      setTodos(next);
+      return count;
+    },
+    [recordUndo]
+  );
+
   const loadSamples = useCallback(() => {
     const samples = sampleTodos();
     todosRef.current = samples;
@@ -304,6 +358,8 @@ export function useTodos() {
     toggleTodo,
     updateTodo,
     deleteTodo,
+    duplicateTodo,
+    rescheduleOverdueToToday,
     clearCompleted,
     replaceTodos,
     reorderTodos,

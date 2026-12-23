@@ -216,4 +216,55 @@ describe('useTodos', () => {
     act(() => result.current.loadSamples());
     expect(result.current.todos.length).toBeGreaterThan(0);
   });
+
+  it('duplicates a task right below the original with reset subtasks and supports undo', () => {
+    seed([
+      todo('a', {
+        title: 'Write report',
+        completed: true,
+        subtasks: [{ id: 's1', title: 'Outline', completed: true }],
+      }),
+      todo('b'),
+    ]);
+    const { result } = renderHook(() => useTodos());
+
+    const captured: { copy: Todo | null } = { copy: null };
+    act(() => {
+      captured.copy = result.current.duplicateTodo('a');
+    });
+
+    expect(result.current.todos).toHaveLength(3);
+    expect(captured.copy).not.toBeNull();
+    expect(result.current.todos[1]?.id).toBe(captured.copy?.id);
+    expect(result.current.todos[1]?.title).toBe('Write report (copy)');
+    expect(result.current.todos[1]?.completed).toBe(false);
+    expect(result.current.todos[1]?.subtasks?.[0]?.completed).toBe(false);
+    expect(result.current.canUndo).toBe(true);
+
+    act(() => result.current.undo());
+    expect(result.current.todos.map(t => t.id)).toEqual(['a', 'b']);
+  });
+
+  it('reschedules only active overdue tasks to today and supports undo', () => {
+    seed([
+      todo('overdue', { dueDate: '2026-06-10' }),
+      todo('done-overdue', { dueDate: '2026-06-10', completed: true }),
+      todo('future', { dueDate: '2026-06-20' }),
+    ]);
+    const { result } = renderHook(() => useTodos());
+
+    let moved = 0;
+    act(() => {
+      moved = result.current.rescheduleOverdueToToday('2026-06-15');
+    });
+
+    expect(moved).toBe(1);
+    expect(result.current.todos.find(t => t.id === 'overdue')?.dueDate).toBe('2026-06-15');
+    expect(result.current.todos.find(t => t.id === 'done-overdue')?.dueDate).toBe('2026-06-10');
+    expect(result.current.todos.find(t => t.id === 'future')?.dueDate).toBe('2026-06-20');
+    expect(result.current.canUndo).toBe(true);
+
+    act(() => result.current.undo());
+    expect(result.current.todos.find(t => t.id === 'overdue')?.dueDate).toBe('2026-06-10');
+  });
 });

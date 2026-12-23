@@ -96,6 +96,85 @@ export function saveAsciiSettings(next: AsciiSettings): void {
   }
 }
 
+const MAX_IMPORTED_ITEMS = 50;
+const MAX_FRAMES = 90;
+const MAX_COLS = 80;
+const MAX_ROWS = 40;
+const SOURCE_TYPES: readonly ImportedAsciiItem['sourceType'][] = ['gif', 'video', 'image', 'text'];
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const PACKED_COLORS = /^[0-9a-fA-F]+$/;
+
+/** Validates and rebuilds a stored/imported ASCII item; returns null for anything malformed. */
+export function normalizeImportedAsciiItem(input: unknown): ImportedAsciiItem | null {
+  if (!input || typeof input !== 'object') return null;
+  const raw = input as Record<string, unknown>;
+  const id = typeof raw.id === 'string' ? raw.id.trim().slice(0, 120) : '';
+  const name = typeof raw.name === 'string' ? raw.name.trim().slice(0, 80) : '';
+  if (!id || !name) return null;
+  const sourceType = SOURCE_TYPES.find(type => type === raw.sourceType);
+  if (!sourceType) return null;
+  const cols = raw.cols;
+  const rows = raw.rows;
+  if (typeof cols !== 'number' || !Number.isInteger(cols) || cols < 1 || cols > MAX_COLS) return null;
+  if (typeof rows !== 'number' || !Number.isInteger(rows) || rows < 1 || rows > MAX_ROWS) return null;
+  if (!Array.isArray(raw.frames) || raw.frames.length === 0 || raw.frames.length > MAX_FRAMES) {
+    return null;
+  }
+  const cellCount = cols * rows;
+  const frames: string[] = [];
+  for (const frame of raw.frames) {
+    if (typeof frame !== 'string' || frame.length !== cellCount) return null;
+    frames.push(frame);
+  }
+  const fps =
+    typeof raw.fps === 'number' && Number.isFinite(raw.fps)
+      ? Math.max(1, Math.min(60, raw.fps))
+      : 10;
+  let frameColors: string[] | undefined;
+  if (Array.isArray(raw.frameColors) && raw.frameColors.length === frames.length) {
+    const colorLength = cellCount * 6;
+    if (
+      raw.frameColors.every(
+        color =>
+          typeof color === 'string' &&
+          color.length === colorLength &&
+          PACKED_COLORS.test(color)
+      )
+    ) {
+      frameColors = raw.frameColors as string[];
+    }
+  }
+  return {
+    id,
+    name,
+    sourceType,
+    cols,
+    rows,
+    fps,
+    frames,
+    ...(frameColors ? { frameColors } : {}),
+    suggestedInk:
+      typeof raw.suggestedInk === 'string' && HEX_COLOR.test(raw.suggestedInk)
+        ? raw.suggestedInk
+        : DEFAULT_ASCII_SETTINGS.customInk,
+    suggestedBg:
+      typeof raw.suggestedBg === 'string' && HEX_COLOR.test(raw.suggestedBg)
+        ? raw.suggestedBg
+        : DEFAULT_ASCII_SETTINGS.customBg,
+    createdAt:
+      typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt) ? raw.createdAt : 0,
+  };
+}
+
+function normalizeImportedList(input: unknown): ImportedAsciiItem[] {
+  if (!Array.isArray(input)) return [];
+  return input
+    .slice(0, MAX_IMPORTED_ITEMS)
+    .map(normalizeImportedAsciiItem)
+    .filter((item): item is ImportedAsciiItem => item !== null)
+    .sort((a, b) => b.createdAt - a.createdAt);
+}
+
 function openDb(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
   return new Promise(resolve => {
@@ -118,8 +197,7 @@ function readFallbackImports(): ImportedAsciiItem[] {
   try {
     const raw = localStorage.getItem(FALLBACK_IMPORTS_KEY);
     if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ImportedAsciiItem[]) : [];
+    return normalizeImportedList(JSON.parse(raw));
   } catch {
     return [];
   }
@@ -140,23 +218,24 @@ export async function loadImportedAsciiItems(): Promise<ImportedAsciiItem[]> {
     const tx = db.transaction(STORE_NAME, 'readonly');
     const req = tx.objectStore(STORE_NAME).getAll();
     req.onsuccess = () => {
-      const list = (req.result as ImportedAsciiItem[]) ?? [];
-      resolve(list.sort((a, b) => b.createdAt - a.createdAt));
+      resolve(normalizeImportedList(req.result));
     };
     req.onerror = () => resolve([]);
   });
 }
 
 export async function saveImportedAsciiItem(item: ImportedAsciiItem): Promise<void> {
+  const normalized = normalizeImportedAsciiItem(item);
+  if (!normalized) throw new Error('Could not save ASCII art.');
   const db = await openDb();
   if (!db) {
-    const existing = readFallbackImports().filter(i => i.id !== item.id);
-    writeFallbackImports([item, ...existing]);
+    const existing = readFallbackImports().filter(i => i.id !== normalized.id);
+    writeFallbackImports([normalized, ...existing].slice(0, MAX_IMPORTED_ITEMS));
     return;
   }
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).put(item);
+    tx.objectStore(STORE_NAME).put(normalized);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error ?? new Error('Could not save ASCII art.'));
   });

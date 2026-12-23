@@ -12,13 +12,17 @@ interface TaskRowProps {
   todo: Todo;
   open: boolean;
   selected: boolean;
+  focusTitle?: boolean;
+  onTitleFocused?: () => void;
   showCategory: boolean;
   categories?: string[];
   reorderable?: boolean;
   onSelect: () => void;
   onOpen: () => void;
+  onClose?: () => void;
   onToggle: () => void;
   onDelete: () => void;
+  onDuplicate?: () => void;
   onChange: (patch: Partial<Todo>) => void;
 }
 
@@ -32,13 +36,17 @@ export function TaskRow({
   todo,
   open,
   selected,
+  focusTitle = false,
+  onTitleFocused,
   showCategory,
   categories,
   reorderable = true,
   onSelect,
   onOpen,
+  onClose,
   onToggle,
   onDelete,
+  onDuplicate,
   onChange,
 }: TaskRowProps) {
   const dragControls = useDragControls();
@@ -251,15 +259,26 @@ export function TaskRow({
         </button>
 
         <div className="flex shrink-0 items-center gap-2.5">
-          {todo.subtasks && todo.subtasks.length > 0 && (
-            <span
-              aria-label={`${todo.subtasks.filter(s => s.completed).length} of ${todo.subtasks.length} subtasks completed`}
-              className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-muted"
-            >
-              <ListChecks className="h-3 w-3 text-subtle" strokeWidth={1.75} />
-              {todo.subtasks.filter(s => s.completed).length}/{todo.subtasks.length}
-            </span>
-          )}
+          {todo.subtasks && todo.subtasks.length > 0 && (() => {
+            const doneCount = todo.subtasks.filter(s => s.completed).length;
+            const totalCount = todo.subtasks.length;
+            const allDone = !todo.completed && doneCount === totalCount;
+            return (
+              <span
+                aria-label={`${doneCount} of ${totalCount} subtasks completed`}
+                className={cn(
+                  'inline-flex items-center gap-1 font-mono text-[11px] tabular-nums',
+                  allDone ? 'text-success' : 'text-muted'
+                )}
+              >
+                <ListChecks
+                  className={cn('h-3 w-3', allDone ? 'text-success' : 'text-subtle')}
+                  strokeWidth={1.75}
+                />
+                {doneCount}/{totalCount}
+              </span>
+            );
+          })()}
           {showCategory && (
             <span className="hidden text-[11px] text-subtle md:inline">{todo.category}</span>
           )}
@@ -277,9 +296,9 @@ export function TaskRow({
             <span
               className={cn(
                 'text-[11px]',
-                isOverdue(todo.dueDate)
+                !todo.completed && isOverdue(todo.dueDate)
                   ? 'text-danger'
-                  : todo.dueDate === today
+                  : !todo.completed && todo.dueDate === today
                     ? 'text-accent-strong'
                     : 'text-subtle'
               )}
@@ -327,8 +346,13 @@ export function TaskRow({
             todo={todo}
             categories={categories}
             saved={saved}
+            focusTitle={focusTitle}
+            onTitleFocused={onTitleFocused}
             onChange={onChange}
             onEdit={markSaved}
+            onDuplicate={onDuplicate}
+            onDelete={requestDelete}
+            onClose={onClose}
           />
         )}
       </AnimatePresence>

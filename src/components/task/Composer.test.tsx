@@ -203,4 +203,53 @@ describe('Composer', () => {
       expect(screen.queryByRole('button', { name: 'Collection' })).toBeNull();
     });
   });
+
+  it('defaults new tasks to the active view collection and due date and resets to them after submit', () => {
+    const onAdd = vi.fn();
+    const { rerender } = render(
+      <Composer
+        defaultCategory="Work"
+        defaultDueDate="2026-06-15"
+        onAdd={onAdd}
+        onAddBatch={vi.fn()}
+        onOpenSettings={vi.fn()}
+        inputRef={createRef()}
+      />
+    );
+
+    const input = screen.getByLabelText('New task title');
+    fireEvent.change(input, { target: { value: 'Draft spec' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    expect(onAdd).toHaveBeenCalledWith({
+      title: 'Draft spec',
+      category: 'Work',
+      priority: 'medium',
+      dueDate: '2026-06-15',
+      recurrence: undefined,
+      estimatedTime: undefined,
+    });
+
+    rerender(
+      <Composer
+        defaultCategory="Design"
+        defaultDueDate=""
+        onAdd={onAdd}
+        onAddBatch={vi.fn()}
+        onOpenSettings={vi.fn()}
+        inputRef={createRef()}
+      />
+    );
+
+    fireEvent.change(input, { target: { value: 'Update tokens' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(onAdd).toHaveBeenLastCalledWith({
+      title: 'Update tokens',
+      category: 'Design',
+      priority: 'medium',
+      dueDate: undefined,
+      recurrence: undefined,
+      estimatedTime: undefined,
+    });
+  });
 });

@@ -2,11 +2,14 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { motion } from 'motion/react';
 import type { LucideIcon } from 'lucide-react';
 import {
+  CalendarArrowUp,
   CalendarDays,
   CheckCircle2,
   Download,
   Folder,
+  House,
   Inbox,
+  Keyboard,
   ListTodo,
   MoonStar,
   Plus,
@@ -16,7 +19,9 @@ import {
   Sun,
   SunMedium,
   Trash2,
+  Wrench,
 } from 'lucide-react';
+import { FEATURE_FOLDERS } from '../tools/registry';
 import { DEFAULT_COLLECTIONS } from '../lib/tasks';
 import type { CollectionItem, Todo, View } from '../types/todo';
 import { runThemeTransition } from '../lib/themeTransition';
@@ -35,9 +40,14 @@ interface CommandPaletteProps {
   onNewTask: () => void;
   onToggleTheme: () => void;
   onOpenSettings: () => void;
+  onOpenShortcuts?: () => void;
   onOpenGallery?: () => void;
+  onOpenPath?: (path: string) => void;
   onExport: () => void;
   onClearCompleted: () => void;
+  overdueCount?: number;
+  onRescheduleOverdue?: () => void;
+  onLoadSamples?: () => void;
 }
 
 interface Item {
@@ -68,9 +78,14 @@ export function CommandPalette({
   onNewTask,
   onToggleTheme,
   onOpenSettings,
+  onOpenShortcuts,
   onOpenGallery,
+  onOpenPath,
   onExport,
   onClearCompleted,
+  overdueCount = 0,
+  onRescheduleOverdue,
+  onLoadSamples,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
@@ -101,7 +116,56 @@ export function CommandPalette({
       icon: COLLECTION_ICONS[col.icon] ?? Folder,
       run: () => onNavigate(`category:${col.name}`),
     })),
+    ...(onOpenPath
+      ? [
+          {
+            id: 'page:home',
+            group: 'Tools & pages',
+            label: 'Home',
+            icon: House,
+            run: () => onOpenPath('/'),
+          },
+          {
+            id: 'page:tools',
+            group: 'Tools & pages',
+            label: 'All tools',
+            icon: Wrench,
+            run: () => onOpenPath('/tools'),
+          },
+          ...FEATURE_FOLDERS.flatMap(folder =>
+            folder.items.map(item => ({
+              id: `page:${item.path}`,
+              group: 'Tools & pages',
+              label: item.title,
+              icon: item.icon,
+              run: () => onOpenPath(item.path),
+            }))
+          ),
+        ]
+      : []),
     { id: 'new', group: 'Actions', label: 'New task', icon: Plus, hint: 'n', run: onNewTask },
+    ...(overdueCount > 0 && onRescheduleOverdue
+      ? [
+          {
+            id: 'reschedule-overdue',
+            group: 'Actions',
+            label: `Move ${overdueCount} overdue ${overdueCount === 1 ? 'task' : 'tasks'} to Today`,
+            icon: CalendarArrowUp,
+            run: onRescheduleOverdue,
+          },
+        ]
+      : []),
+    ...(todos.length === 0 && onLoadSamples
+      ? [
+          {
+            id: 'load-samples',
+            group: 'Actions',
+            label: 'Load sample tasks',
+            icon: ListTodo,
+            run: onLoadSamples,
+          },
+        ]
+      : []),
     ...(onOpenGallery
       ? [
           {
@@ -110,6 +174,18 @@ export function CommandPalette({
             label: 'ASCII Art Gallery',
             icon: Sparkles,
             run: onOpenGallery,
+          },
+        ]
+      : []),
+    ...(onOpenShortcuts
+      ? [
+          {
+            id: 'shortcuts',
+            group: 'Actions',
+            label: 'Keyboard shortcuts',
+            icon: Keyboard,
+            hint: '?',
+            run: onOpenShortcuts,
           },
         ]
       : []),

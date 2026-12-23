@@ -1,16 +1,20 @@
-import { useCallback, useEffect, useMemo } from 'react';
-import { CheckCircle2, ListTodo } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CalendarArrowUp, CheckCircle2, ListTodo } from 'lucide-react';
 import { AnimatePresence, Reorder } from 'motion/react';
-import type { Todo, View } from '../../types/todo';
+import type { Priority, Todo, View } from '../../types/todo';
+import { todayISO } from '../../lib/date';
 import { groupByDueDate, viewTitle, type SortMode } from '../../lib/nav';
 import { emitDissolveFromElement } from '../../lib/pixelBurst';
 import { TaskRow } from './TaskRow';
+
+const PRIORITY_CYCLE: Priority[] = ['low', 'medium', 'high'];
 
 interface TaskListProps {
   todos: Todo[];
   categories?: string[];
   view: View;
   query: string;
+  priorityFilter?: 'all' | Priority;
   sort: SortMode;
   todayCleared?: boolean;
   selectedId: string | null;
@@ -19,11 +23,14 @@ interface TaskListProps {
   onOpen: (id: string | null) => void;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
+  onDuplicate?: (id: string) => void;
   onChange: (id: string, patch: Partial<Todo>) => void;
   onReorder: (todos: Todo[]) => void;
+  onRescheduleOverdue?: () => void;
   onNavigate: (view: View) => void;
   onFocusComposer: () => void;
   onClearSearch: () => void;
+  onClearPriorityFilter?: () => void;
   onLoadSamples?: () => void;
 }
 
@@ -32,6 +39,7 @@ export function TaskList({
   categories,
   view,
   query,
+  priorityFilter = 'all',
   sort,
   todayCleared = false,
   selectedId,
@@ -40,13 +48,17 @@ export function TaskList({
   onOpen,
   onToggle,
   onDelete,
+  onDuplicate,
   onChange,
   onReorder,
+  onRescheduleOverdue,
   onNavigate,
   onFocusComposer,
   onClearSearch,
+  onClearPriorityFilter,
   onLoadSamples,
 }: TaskListProps) {
+  const [focusTitleId, setFocusTitleId] = useState<string | null>(null);
   const reorderable = sort === 'manual';
   const shouldGroup =
     todos.length > 0 && !query.trim() && (view === 'today' || view === 'upcoming' || view === 'all');
@@ -133,6 +145,29 @@ export function TaskList({
             onOpen(openId === current.id ? null : current.id);
           }
           break;
+        case 'e':
+          if (current) {
+            e.preventDefault();
+            onOpen(current.id);
+            setFocusTitleId(current.id);
+          }
+          break;
+        case 'p':
+          if (current) {
+            e.preventDefault();
+            const nextPriority =
+              PRIORITY_CYCLE[(PRIORITY_CYCLE.indexOf(current.priority) + 1) % PRIORITY_CYCLE.length] ??
+              'medium';
+            onChange(current.id, { priority: nextPriority });
+          }
+          break;
+        case 'd':
+          if (current && !current.completed) {
+            e.preventDefault();
+            const today = todayISO();
+            onChange(current.id, { dueDate: current.dueDate === today ? undefined : today });
+          }
+          break;
         case 'Backspace':
         case 'Delete':
           if (current) {
@@ -163,7 +198,7 @@ export function TaskList({
 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [todos, orderedTodos, groups, selectedId, openId, reorderable, applyGroupReorder, onSelect, onOpen, onToggle, onDelete]);
+  }, [todos, orderedTodos, groups, selectedId, openId, reorderable, applyGroupReorder, onSelect, onOpen, onToggle, onDelete, onChange]);
 
   if (todos.length === 0) {
     const empty = query
@@ -173,6 +208,13 @@ export function TaskList({
           run: onClearSearch,
           celebrate: false,
         }
+      : priorityFilter !== 'all' && onClearPriorityFilter
+        ? {
+            line: `No ${priorityFilter} priority tasks here.`,
+            action: 'Reset filter',
+            run: onClearPriorityFilter,
+            celebrate: false,
+          }
       : view === 'completed'
         ? {
             line: 'Nothing completed yet — finished tasks appear here.',
@@ -253,12 +295,16 @@ export function TaskList({
         categories={categories}
         open={openId === todo.id}
         selected={selectedId === todo.id}
+        focusTitle={focusTitleId === todo.id}
+        onTitleFocused={() => setFocusTitleId(null)}
         showCategory={view === 'inbox' || view === 'all'}
         reorderable={reorderable}
         onSelect={() => onSelect(todo.id)}
         onOpen={() => onOpen(openId === todo.id ? null : todo.id)}
+        onClose={() => onOpen(null)}
         onToggle={() => onToggle(todo.id)}
         onDelete={() => onDelete(todo.id)}
+        onDuplicate={onDuplicate ? () => onDuplicate(todo.id) : undefined}
         onChange={patch => onChange(todo.id, patch)}
       />
     );
@@ -294,14 +340,32 @@ export function TaskList({
     <>
       {groups ? (
         <div className="space-y-4">
-          {groups.map(group => (
-            <section key={group.key} aria-label={group.label}>
-              <h2 className="py-1.5 text-xs font-medium text-muted">
-                {group.label}
-              </h2>
-              {renderList(group.todos, group.label)}
-            </section>
-          ))}
+          {groups.map(group => {
+            const overdueActive =
+              group.key === 'overdue' &&
+              onRescheduleOverdue &&
+              group.todos.some(t => !t.completed);
+            return (
+              <section key={group.key} aria-label={group.label}>
+                <div className="flex items-center justify-between gap-2 py-1.5">
+                  <h2 className="text-xs font-medium text-muted">
+                    {group.label}
+                  </h2>
+                  {overdueActive && (
+                    <button
+                      type="button"
+                      onClick={onRescheduleOverdue}
+                      className="inline-flex h-6 items-center gap-1 rounded-full border border-border bg-bg px-2 text-[11px] font-medium text-muted transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-fg"
+                    >
+                      <CalendarArrowUp className="h-3 w-3" strokeWidth={1.75} />
+                      Move to today
+                    </button>
+                  )}
+                </div>
+                {renderList(group.todos, group.label)}
+              </section>
+            );
+          })}
         </div>
       ) : (
         renderList(todos)

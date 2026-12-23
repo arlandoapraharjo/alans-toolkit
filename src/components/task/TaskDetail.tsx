@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Plus, Repeat, X } from 'lucide-react';
+import { Check, Copy, Files, Plus, Repeat, Trash2, X } from 'lucide-react';
 import type { Category, Priority, RecurrenceRule, Subtask, Todo } from '../../types/todo';
 import { CATEGORIES, RECURRENCES, uid } from '../../lib/tasks';
 import { ChipSelect, type ChipOption } from '../ui/ChipSelect';
@@ -11,8 +11,13 @@ interface TaskDetailProps {
   todo: Todo;
   categories?: Category[];
   saved: boolean;
+  focusTitle?: boolean;
+  onTitleFocused?: () => void;
   onChange: (patch: Partial<Todo>) => void;
   onEdit: () => void;
+  onDuplicate?: () => void;
+  onDelete?: () => void;
+  onClose?: () => void;
 }
 
 const PRIORITY_OPTIONS: ChipOption<Priority>[] = [
@@ -32,15 +37,39 @@ export function TaskDetail({
   todo,
   categories = CATEGORIES,
   saved,
+  focusTitle = false,
+  onTitleFocused,
   onChange,
   onEdit,
+  onDuplicate,
+  onDelete,
+  onClose,
 }: TaskDetailProps) {
   const categoryOptions: ChipOption<Category>[] = categories.map(c => ({ value: c, label: c }));
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [subtaskDraft, setSubtaskDraft] = useState('');
   const [addingSubtask, setAddingSubtask] = useState(false);
+  const titleInputRef = useRef<HTMLInputElement>(null);
   const subtaskInputRef = useRef<HTMLInputElement>(null);
   const notesRef = useRef<HTMLTextAreaElement>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const subtasks = todo.subtasks ?? [];
+  const displayedTitle = titleDraft ?? todo.title;
+
+  useEffect(() => {
+    if (focusTitle) {
+      titleInputRef.current?.focus();
+      titleInputRef.current?.select();
+      onTitleFocused?.();
+    }
+  }, [focusTitle, onTitleFocused]);
+
+  useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (addingSubtask) subtaskInputRef.current?.focus();
@@ -52,6 +81,34 @@ export function TaskDetail({
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
   }, [todo.notes]);
+
+  function commitTitle() {
+    if (titleDraft === null) return;
+    const trimmed = titleDraft.trim().slice(0, 150);
+    setTitleDraft(null);
+    if (trimmed && trimmed !== todo.title) {
+      onChange({ title: trimmed });
+      onEdit();
+    }
+  }
+
+  async function copyTask() {
+    const lines = [todo.title];
+    if (todo.notes?.trim()) lines.push(todo.notes.trim());
+    if (subtasks.length > 0) {
+      lines.push(
+        ...subtasks.map(s => `[${s.completed ? 'x' : ' '}] ${s.title}`)
+      );
+    }
+    try {
+      await navigator.clipboard?.writeText(lines.join('\n'));
+      setCopied(true);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard may be unavailable in insecure contexts */
+    }
+  }
 
   function updateSubtasks(next: Subtask[]) {
     onChange({ subtasks: next.length ? next : undefined });
@@ -72,8 +129,30 @@ export function TaskDetail({
       exit={{ opacity: 0, y: -4, scaleY: 0.97, transition: { duration: 0.14, ease: 'easeOut' } }}
       transition={{ type: 'spring', stiffness: 380, damping: 32 }}
       style={{ transformOrigin: 'top' }}
-      className="space-y-1.5 rounded-b-lg border border-t-0 border-border bg-surface px-3 pb-3 pt-0.5"
+      className="space-y-1.5 rounded-b-lg border border-t-0 border-border bg-surface px-3 pb-3 pt-2"
     >
+      <input
+        ref={titleInputRef}
+        type="text"
+        value={displayedTitle}
+        maxLength={150}
+        aria-label="Task title"
+        placeholder="Task title"
+        onChange={e => setTitleDraft(e.target.value)}
+        onBlur={commitTitle}
+        onKeyDown={e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commitTitle();
+            e.currentTarget.blur();
+            if (e.metaKey || e.ctrlKey) onClose?.();
+          } else if (e.key === 'Escape') {
+            setTitleDraft(null);
+          }
+        }}
+        className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-sm font-medium text-fg placeholder:text-subtle transition-colors hover:border-border focus:border-border-strong focus:bg-bg focus:outline-none"
+      />
+
       <div className="space-y-0.5" aria-label="Subtasks">
         {subtasks.length > 0 && (
           <ul className="space-y-0.5">
@@ -182,6 +261,12 @@ export function TaskDetail({
           onChange({ notes: e.target.value });
           onEdit();
         }}
+        onKeyDown={e => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            onClose?.();
+          }
+        }}
         className="block max-h-60 w-full resize-none overflow-y-auto rounded-md border border-transparent bg-transparent px-1 py-1 font-reading text-xs leading-5 placeholder:text-subtle focus:border-border"
       />
 
@@ -225,13 +310,50 @@ export function TaskDetail({
           className={CHIP_CLASS}
         />
 
-        <span
-          className="ml-auto pl-2 text-[11px] text-muted transition-opacity"
-          style={{ opacity: saved ? 1 : 0 }}
-          aria-live="polite"
-        >
-          Saved
-        </span>
+        <div className="ml-auto flex items-center gap-0.5 pl-2">
+          <span
+            className="pr-1.5 text-[11px] text-muted transition-opacity"
+            style={{ opacity: saved ? 1 : 0 }}
+            aria-live="polite"
+          >
+            Saved
+          </span>
+          <button
+            type="button"
+            onClick={() => void copyTask()}
+            aria-label={copied ? 'Copied task' : 'Copy task'}
+            title={copied ? 'Copied' : 'Copy task'}
+            className="flex h-6 w-6 items-center justify-center rounded-full text-subtle transition-colors hover:bg-surface-hover hover:text-fg"
+          >
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-success" strokeWidth={2} />
+            ) : (
+              <Copy className="h-3.5 w-3.5" strokeWidth={1.75} />
+            )}
+          </button>
+          {onDuplicate && (
+            <button
+              type="button"
+              onClick={onDuplicate}
+              aria-label="Duplicate task"
+              title="Duplicate task"
+              className="flex h-6 w-6 items-center justify-center rounded-full text-subtle transition-colors hover:bg-surface-hover hover:text-fg"
+            >
+              <Files className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label="Delete task from details"
+              title="Delete task"
+              className="flex h-6 w-6 items-center justify-center rounded-full text-subtle transition-colors hover:bg-surface-hover hover:text-danger"
+            >
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          )}
+        </div>
       </div>
     </motion.div>
   );

@@ -78,4 +78,41 @@ describe('TaskDetail editing', () => {
     );
     expect(screen.getByText('Saved').style.opacity).toBe('1');
   });
+
+  it('edits task title on commit, reverts blank title, and fires duplicate and delete actions', () => {
+    const onChange = vi.fn();
+    const onEdit = vi.fn();
+    const onDuplicate = vi.fn();
+    const onDelete = vi.fn();
+
+    render(
+      <TaskDetail
+        todo={baseTodo}
+        saved={false}
+        onChange={onChange}
+        onEdit={onEdit}
+        onDuplicate={onDuplicate}
+        onDelete={onDelete}
+      />
+    );
+
+    const title = screen.getByLabelText('Task title') as HTMLInputElement;
+    expect(title.value).toBe('Ship release');
+
+    fireEvent.change(title, { target: { value: '   ' } });
+    fireEvent.blur(title);
+    expect(title.value).toBe('Ship release');
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.change(title, { target: { value: 'Ship v2 release' } });
+    fireEvent.keyDown(title, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith({ title: 'Ship v2 release' });
+    expect(onEdit).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Duplicate task' }));
+    expect(onDuplicate).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete task from details' }));
+    expect(onDelete).toHaveBeenCalledOnce();
+  });
 });

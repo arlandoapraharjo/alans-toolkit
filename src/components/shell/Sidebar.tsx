@@ -8,11 +8,13 @@ import {
 } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion, Reorder, useDragControls } from 'motion/react';
+import { Link } from 'react-router';
 import {
   CalendarDays,
   Check,
   CheckCircle2,
   Folder,
+  House,
   Inbox,
   ListTodo,
   MoonStar,
@@ -22,6 +24,7 @@ import {
   Sun,
   SunMedium,
   Trash2,
+  Wrench,
 } from 'lucide-react';
 import {
   COLLECTION_ICON_ORDER,
@@ -41,6 +44,7 @@ import { ThemeMenuButton } from '../ui/ThemePicker';
 interface SidebarProps {
   view: View;
   counts: ViewCounts;
+  overdueCount?: number;
   collections?: CollectionItem[];
   open: boolean;
   onNavigate: (view: View) => void;
@@ -290,6 +294,7 @@ function CollectionRow({
 export function Sidebar({
   view,
   counts,
+  overdueCount = 0,
   collections = DEFAULT_COLLECTIONS,
   open,
   onNavigate,
@@ -369,14 +374,35 @@ export function Sidebar({
         open ? 'translate-x-0' : '-translate-x-full'
       )}
     >
-      <div className="flex h-11 shrink-0 items-center gap-2 px-4">
-        <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-fg">
+      <Link
+        to="/"
+        aria-label="Back to home"
+        title="Back to home"
+        className="group flex h-11 shrink-0 items-center gap-2 px-4 transition-colors hover:bg-surface-hover"
+      >
+        <div className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-fg transition-transform duration-200 group-hover:scale-105">
           <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
         </div>
-        <span className="text-[13px] font-semibold tracking-tight">Overclocked</span>
-      </div>
+        <span className="text-[13px] font-semibold tracking-tight text-fg">Overclocked</span>
+      </Link>
 
       <nav className="flex-1 overflow-y-auto px-2 pb-2">
+        <div className="mb-2 space-y-0.5 border-b border-border pb-2">
+          <Link
+            to="/"
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-full px-2.5 text-[13px] text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:min-h-0 sm:h-[30px]"
+          >
+            <House className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span className="flex-1 truncate">Home</span>
+          </Link>
+          <Link
+            to="/tools"
+            className="flex min-h-11 w-full items-center gap-2.5 rounded-full px-2.5 text-[13px] text-muted transition-colors hover:bg-surface-hover hover:text-fg sm:min-h-0 sm:h-[30px]"
+          >
+            <Wrench className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span className="flex-1 truncate">Tools</span>
+          </Link>
+        </div>
         <div className="space-y-0.5">
           {SMART_LISTS.map(item => (
             <NavItem
@@ -385,6 +411,9 @@ export function Sidebar({
               icon={item.icon}
               label={item.label}
               count={smartCount(item.view)}
+              countClassName={
+                item.view === 'today' && overdueCount > 0 ? 'text-danger' : undefined
+              }
               onClick={() => onNavigate(item.view)}
             />
           ))}

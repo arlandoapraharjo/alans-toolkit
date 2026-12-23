@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { exportTodos, parseBackup } from './backup';
+import { MAX_BACKUP_BYTES, exportTodos, parseBackup } from './backup';
 
 describe('parseBackup', () => {
   it('rejects invalid JSON', () => {
@@ -36,6 +36,25 @@ describe('parseBackup', () => {
   it('caps imports at 5000 tasks', () => {
     const many = Array.from({ length: 5100 }, (_, i) => ({ title: `Task ${i}` }));
     expect(parseBackup(JSON.stringify(many))).toHaveLength(5000);
+  });
+
+  it('rejects oversized backups before parsing JSON', () => {
+    expect(() => parseBackup('x'.repeat(MAX_BACKUP_BYTES + 1))).toThrow(
+      'That backup is too large. The limit is 5 MB.'
+    );
+    const multibyte = 'é'.repeat(Math.ceil(MAX_BACKUP_BYTES / 2) + 1);
+    expect(() => parseBackup(multibyte)).toThrow('too large');
+  });
+
+  it('rebuilds tasks as fresh objects and ignores prototype-pollution keys', () => {
+    const payload =
+      '[{"title":"Safe","__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}}}]';
+    const result = parseBackup(payload);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.title).toBe('Safe');
+    expect(Object.getPrototypeOf(result[0])).toBe(Object.prototype);
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+    expect(Object.prototype).not.toHaveProperty('polluted');
   });
 });
 
